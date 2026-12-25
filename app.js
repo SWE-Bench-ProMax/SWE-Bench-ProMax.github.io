@@ -1,6 +1,7 @@
 const $ = (s) => document.querySelector(s),
   main = $("main"),
-  dialog = $("dialog");
+  dialog = $("dialog"),
+  tip = $("#tip");
 const hf = "https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax",
   repoUrl = "https://github.com/key4127/SWE-Bench-ProMax",
   paper = "https://arxiv.org/abs/2608.09802";
@@ -17,20 +18,20 @@ const logo = (name) =>
   `<img width="19" height="19" src="assets/${name}.svg" alt="">`;
 const models = {
   v2: [
-    ["Claude Opus 5.6", "claude-color"],
-    ["Claude Opus 5.5", "claude-color"],
-    ["GPT-6.3 Astra", "openai"],
-    ["GPT-6 Luna", "openai"],
-    ["DeepSeek-V4.1-Flash", "deepseek-color"],
-    ["Gemini 4 Neon", "gemini-color"],
+    ["Claude Opus 5.6", "claude-color", "#cc501d"],
+    ["Claude Opus 5.5", "claude-color", "#d48a58"],
+    ["GPT-6.3 Astra", "openai", "#15836c"],
+    ["GPT-6 Luna", "openai", "#007960"],
+    ["DeepSeek-V4.1-Flash", "deepseek-color", "#7741ce"],
+    ["Gemini 4 Neon", "gemini-color", "#195bce"],
   ],
   v1: [
-    ["Gemini 3 Pro", "gemini-color"],
-    ["Claude Sonnet 4.6", "claude-color"],
-    ["GPT-5.2", "openai"],
-    ["GLM-5", "zhipu-color"],
-    ["Kimi K2.5", "kimi-color"],
-    ["Qwen3.5", "qwen-color"],
+    ["Gemini 3 Pro", "gemini-color", "#195bce"],
+    ["Claude Sonnet 4.6", "claude-color", "#dc6639"],
+    ["GPT-5.2", "openai", "#188366"],
+    ["GLM-5", "zhipu-color", "#259fb6"],
+    ["Kimi K2.5", "kimi-color", "#444"],
+    ["Qwen3.5", "qwen-color", "#7741ce"],
   ],
 };
 // V2 values transcribed from the supplied v2.0.1 figure. V1 from the paper's main results table.
@@ -67,8 +68,7 @@ const scores = {
     rows.map(([c, p], i) => [i, ["Mini-SWE-Agent", "OpenHands"][j], c, p]),
   ),
 };
-let efficient = false,
-  heat = false,
+let heat = false,
   v,
   page,
   V2,
@@ -96,13 +96,13 @@ function route() {
   v = a === "v1" ? a : "v2";
   V2 = v === "v2";
   page = Object.hasOwn(tabs, b) ? b : "overview";
-  heat = efficient = false;
+  heat = grouped = false;
   list = tasks[v];
   selected = models[v].map((_, i) => i);
   q = lang = model = effort = round = result = "";
   num = 0;
   dialog.close();
-
+  tip.hidden = true;
   $("nav").innerHTML = Object.entries(tabs)
     .map(
       ([id, title]) =>
@@ -120,28 +120,16 @@ function route() {
     link(repoUrl, "GitHub") +
     link("mailto:yuling.shi@sjtu.edu.cn", "Contact");
   let version = `<label class="control">${I.Database} Dataset <strong>${v.toUpperCase()}</strong>${I.ChevronDown}<select aria-label="Dataset version" onchange="location.hash=this.value+'/${page}'"><option value="v2">V2</option><option value="v1" ${V2 ? "" : "selected"}>V1</option></select></label>`;
-  const stats = [
-    [I.Boxes, list.length, "Tasks"],
-    [I.FolderGit2, unique(list.map((t) => t.repo)).length, "Repositories"],
-    [I.CodeXml, 7, "Languages"],
-  ]
-    .map(
-      ([icon, count, title]) =>
-        `<div><b>${count}</b><span>${icon}${title}</span></div>`,
-    )
-    .join("");
+  let stats = `${I.Boxes}${list.length} tasks <i></i>${I.FolderGit2}${unique(list.map((t) => t.repo)).length} repositories <i></i>${I.CodeXml}7 languages`;
   let overview = page === "overview";
   main.innerHTML =
     (overview
-      ? `<section class="hero"><div><h1>SWE-Bench-<span>ProMax</span></h1><p>A continuously updated benchmark for large-scale, cross-file refactoring across seven programming languages.</p></div><div class="stats">${stats}</div></section>`
+      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p><div class="stats">${stats}</div></div></section>`
       : "") +
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead">
- <div class="viewtabs"><button onclick="setView(false)">All configurations</button><button onclick="setView(true)" title="Show the Pareto frontier">Most efficient</button></div>
- <div class="exports"><button onclick="csv()">${I.Download} CSV</button><button aria-label="Download chart as SVG" title="Download chart as SVG" onclick="saveChart()">${I.Download} SVG</button><button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button></div></div>
- <div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · Mean of 3 runs · Standard API pricing" + link("reference.png", "Reference figure") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section>`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div><button title="Download chart as SVG" aria-label="Download chart" onclick="saveChart()">${I.Download}</button><button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button></div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · Mean of 3 runs · Standard API pricing" + link("reference.png", "Reference figure") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><section class="card" id="heat"></section><div id="ranking"></div>`;
     compare();
   } else if (page === "about") about();
   else explore();
@@ -179,28 +167,34 @@ function compare() {
     .sort((a, b) => a[2] - b[2])
     .map((r, i, a) => [...r, a.slice(0, i).every((x) => x[3] < r[3])]);
   chart();
+  heatmap();
+  ranking();
 }
-function setView(flag) {
-  efficient = flag;
-  chart();
-}
-function orderedRows() {
-  return rows
-    .filter((r) => !efficient || r[4])
-    .sort(
-      (a, b) =>
-        dir *
-        (sort > 1
-          ? a[sort] - b[sort]
-          : (sort ? a[1] : models[v][a[0]][0]).localeCompare(
-              sort ? b[1] : models[v][b[0]][0],
-            )),
-    );
-}
-function orderBy(i) {
-  dir = sort === i ? -dir : i === 3 ? -1 : 1;
-  sort = i;
-  chart();
+function ranking() {
+  const head = [
+    "Model",
+    V2 ? "Reasoning effort" : "Agent",
+    "Cost / task",
+    "Pass rate",
+  ];
+  $("#ranking").innerHTML =
+    `<div class="sub"><h3>Model rankings</h3><button onclick="csv()">${I.Download} CSV</button></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, i) => `<th><button onclick="dir=sort===${i}?-dir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (dir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`).join("")}</tr></thead><tbody>${[
+      ...rows,
+    ]
+      .sort(
+        (a, b) =>
+          dir *
+          (sort > 1
+            ? a[sort] - b[sort]
+            : (sort ? a[1] : models[v][a[0]][0]).localeCompare(
+                sort ? b[1] : models[v][b[0]][0],
+              )),
+      )
+      .map(
+        ([i, e, c, p], j) =>
+          `<tr><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><strong>${logo(models[v][i][1])}${models[v][i][0]}</strong></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b></td></tr>`,
+      )
+      .join("")}</tbody></table></div>`;
 }
 function download(name, blob) {
   let a = document.createElement("a");
@@ -216,9 +210,7 @@ function csv() {
       [
         [
           "Model," + (V2 ? "Effort" : "Agent") + ",Cost USD,Pass rate (%)",
-          ...orderedRows().map(([i, e, c, p]) =>
-            [models[v][i][0], e, c, p].join(","),
-          ),
+          ...rows.map(([i, e, c, p]) => [models[v][i][0], e, c, p].join(",")),
         ].join("\n"),
       ],
       { type: "text/csv" },
@@ -226,64 +218,226 @@ function csv() {
   );
 }
 function chart() {
-  const data = orderedRows();
-  document
-    .querySelectorAll(".viewtabs button")
-    .forEach((b, i) =>
-      b.setAttribute("aria-pressed", Boolean(i) === efficient),
-    );
-  const heading = (i, title) =>
-    `<button class="sort" onclick="orderBy(${i})" aria-label="Sort by ${title}">${title}${sort === i ? (dir > 0 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}${i > 1 ? '<span class="scale">' + (i === 3 ? "0–50%" : V2 ? "$0–25" : "$0–5") + "</span>" : ""}</button>`;
-  const cols = `<div class="compareRow colnames"><span>#</span>${heading(0, "Model")}${heading(1, V2 ? "Effort" : "Agent")}${heading(3, "Pass rate")}${heading(2, "Cost / task")}</div>`;
-  const body = data
-    .map(([i, e, c, p]) => {
-      const [name, img] = models[v][i],
-        rank = 1 + rows.filter((r) => r[3] > p).length;
-      return `<div class="compareRow resultRow">
- <span class="rank">${rank}</span>
- <strong>${logo(img)}${name}</strong>
- <span class="config"><span>${e}</span></span>
- <div class="metric rate"><span class="track"><i style="width:${p * 2}%"></i></span><b>${p.toFixed(1)}%</b></div>
- <div class="metric cost"><span class="track"><i style="width:${(c / (V2 ? 25 : 5)) * 100}%"></i></span><b>$${c.toFixed(2)}</b></div></div>`;
-    })
-    .join("");
-  document
-    .querySelectorAll(".chart")
-    .forEach((el) => (el.innerHTML = cols + body));
+  document.querySelectorAll(".chart").forEach((el) => {
+    const w = el.clientWidth,
+      h = el.closest("dialog") ? Math.max(380, innerHeight - 210) : 320,
+      small = w < 730,
+      L = 44,
+      R = w - 26,
+      B = h - 53,
+      T = 42;
+    let X = (c) =>
+      L +
+      ((R - L) * Math.log(1 + c / (V2 ? 0.8 : 0.1))) /
+        Math.log(1 + (V2 ? 26 : 5) / (V2 ? 0.8 : 0.1));
+    let Y = (p) => B - ((B - T) * (p - (V2 ? 20 : 15))) / (V2 ? 20 : 30);
+    let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="Inter,Arial,sans-serif" font-size="12" fill="#70757d"><rect width="100%" height="100%" fill="white"/>`;
+    const line = (x, y, u, z, stroke = "#e6e7e8", dash = "4 4") =>
+      `<path d="M${x} ${y}L${u} ${z}" stroke="${stroke}" stroke-dasharray="${dash}"/>`;
+    const txt = (x, y, t, anchor = "middle", style = "") =>
+      `<text x="${x}" y="${y}" text-anchor="${anchor}" ${style}>${t}</text>`;
+    svg +=
+      txt(3, 16, "Pass rate", "start", 'font-weight="550"') +
+      txt(
+        w / 2,
+        h - 3,
+        "Average cost per task (USD)",
+        "middle",
+        'font-weight="550"',
+      );
+    for (let y = V2 ? 20 : 15; y <= (V2 ? 40 : 45); y += 5)
+      svg +=
+        line(
+          L,
+          Y(y),
+          R,
+          Y(y),
+          "#e6e7e8",
+          y === (V2 ? 20 : 15) ? "none" : "4 4",
+        ) + txt(L - 10, Y(y) + 4, y + "%", "end");
+    for (let x of V2
+      ? small
+        ? [0, 0.5, 2, 5, 25]
+        : [0, 0.5, 1, 2, 5, 10, 25]
+      : small
+        ? [0, 0.2, 1, 5]
+        : [0, 0.1, 0.2, 0.5, 1, 2, 5])
+      svg += line(X(x), T, X(x), B, "#efefef") + txt(X(x), B + 21, "$" + x);
+    let pts = rows.map(([i, e, c, p, f]) => ({
+      i,
+      e,
+      c,
+      p,
+      f,
+      x: X(c),
+      y: Y(p),
+      color: models[v][i][2],
+      name: models[v][i][0],
+    }));
+    for (let a of pts)
+      for (let b of pts)
+        if (a.i === b.i && a.c < b.c)
+          svg += line(a.x, a.y, b.x, b.y, a.color + "77", "5 5");
+    svg +=
+      '<polyline points="' +
+      pts
+        .filter((t) => t.f)
+        .map((t) => t.x + "," + t.y)
+        .join(" ") +
+      '" fill="none" stroke="#343940" stroke-width="2.4" stroke-linejoin="round"/>';
+    let boxes = pts.map((t) => [t.x - 11, t.y - 11, t.x + 11, t.y + 11]);
+    for (let t of [...pts].sort((a, b) => b.f - a.f || b.p - a.p)) {
+      let { x, y, name, color, f, p, c, e } = t;
+      let label = small
+        ? String(rows.filter((r) => r[3] > p).length + 1)
+        : name;
+      let width = small
+          ? 22
+          : Math.max(V2 ? 150 : 190, label.length * 7.2 + 12),
+        height = small ? 19 : 37;
+      let options = small
+        ? [
+            [0, -22],
+            [0, 22],
+            [-22, 0],
+            [22, 0],
+          ]
+        : [
+            [0, -36],
+            [width / 2 + 14, 0],
+            [-width / 2 - 14, 0],
+            [0, 36],
+            [-width * 0.58, 38],
+            [width * 0.58, -38],
+            [width * 0.58, 38],
+            [-width * 0.58, -38],
+          ];
+      if (!small) {
+        const offsets = V2
+          ? {
+              ".05": [100, -10],
+              2.17: [-70, 48],
+              3.78: [92, 53],
+              3.4: [-36, 86],
+              3.45: [-72, -48],
+              24.2: [-18, 44],
+            }
+          : {
+              ".1": [-85, 0],
+              ".19": [0, 35],
+              ".78": [-30, -44],
+              ".93": [0, 34],
+              ".6": [0, 34],
+              ".37": [0, -36],
+              ".72": [-94, -4],
+              2.32: [0, 40],
+            };
+        const preferred = offsets[String(c).replace(/^0/, "")];
+        if (preferred) options.unshift(preferred);
+      } else if (V2) {
+        const offsets = {
+          3.45: [-5, -45],
+          3.4: [-10, 30],
+          3.78: [26, 5],
+          2.17: [-16, 26],
+          0.05: [30, -8],
+        };
+        if (offsets[c]) options.unshift(offsets[c]);
+      }
+      for (let d = 60; d < h; d += 24)
+        options.push([0, d], [0, -d], [-width * 0.7, d], [width * 0.7, d]);
+      for (let [dx, dy] of options) {
+        let u = Math.min(w - width / 2 - 3, Math.max(L + width / 2, x + dx)),
+          z = y + dy,
+          a = u - width / 2,
+          b = z - height / 2;
+        if (
+          b < 3 ||
+          b + height > B - 1 ||
+          boxes.some(
+            ([l, t, r, m]) => a < r && a + width > l && b < m && b + height > t,
+          )
+        )
+          continue;
+        boxes.push([a, b, a + width, b + height]);
+        if (Math.hypot(x - u, y - z) > (small ? 24 : 47))
+          svg += line(x, y, u, z, "#bcc1c8", "none");
+        svg +=
+          `<g stroke="white" stroke-width="4" paint-order="stroke" pointer-events="none">` +
+          txt(
+            u,
+            z + (small ? 4 : -3),
+            label,
+            "middle",
+            `font-weight="${f ? 680 : 550}" fill="${f ? color : "#424956"}" font-size="13"`,
+          ) +
+          (small
+            ? ""
+            : txt(
+                u,
+                z + 14,
+                e + " · " + p + "% · $" + c.toFixed(2),
+                "middle",
+                'font-size="11.5"',
+              )) +
+          "</g>";
+        break;
+      }
+    }
+    pts.forEach(({ x, y, f, color, name, e, c, p }, j) => {
+      let title = name + " · " + e + " · " + p + "% · $" + c.toFixed(2);
+      svg += `<g tabindex="0" role="button" aria-label="${title}" data-point="${j}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="6.3" stroke-width="2.7" fill="${f ? color : "white"}" stroke="${f ? "white" : color}"/></g>`;
+    });
+    el.innerHTML = svg + "</svg>";
+    el.querySelectorAll("[data-point]").forEach((g) => {
+      let t = pts[g.dataset.point];
+      g.onfocus =
+        g.onmouseenter =
+        g.onclick =
+          () => {
+            let r = g.getBoundingClientRect();
+            (el.closest("dialog") || document.body).append(tip);
+            tip.hidden = false;
+            tip.innerHTML =
+              "<b>" +
+              t.name +
+              " · " +
+              t.e +
+              "</b><br>" +
+              t.p +
+              "% pass rate · $" +
+              t.c.toFixed(2) +
+              " / task";
+            tip.style.left =
+              Math.max(
+                6,
+                Math.min(
+                  innerWidth - tip.offsetWidth - 6,
+                  r.x - tip.offsetWidth / 2,
+                ),
+              ) + "px";
+            tip.style.top = Math.max(5, r.top - 70) + "px";
+          };
+      g.onkeydown = (e) => {
+        if (e.key === "Enter") g.onclick();
+      };
+      g.onblur = g.onmouseleave = () => (tip.hidden = true);
+    });
+  });
 }
 function saveChart() {
-  const data = orderedRows(),
-    height = 116 + data.length * 46;
-  const text = (x, y, value, weight = 500) =>
-    `<text x="${x}" y="${y}" font-weight="${weight}">${value}</text>`;
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="${height}" font-family="Inter, Arial, sans-serif" font-size="14" fill="#142c2b"><rect width="100%" height="100%" fill="white"/>`;
-  svg +=
-    text(
-      26,
-      34,
-      "SWE-Bench-ProMax " +
-        v.toUpperCase() +
-        " · " +
-        (efficient ? "Most efficient" : "All configurations"),
-      700,
-    ) +
-    text(26, 76, "Model") +
-    text(250, 76, V2 ? "Effort" : "Agent") +
-    text(430, 76, "Pass rate (0–50%)") +
-    text(740, 76, "Cost / task ($0–" + (V2 ? 25 : 5) + ")");
-  data.forEach(([i, e, c, p], j) => {
-    const y = 116 + j * 46,
-      x = 740 + (c / (V2 ? 25 : 5)) * 170;
-    svg += `<path d="M26 ${y - 24}h956" stroke="#dce5e1"/><rect x="430" y="${y - 10}" width="210" height="10" fill="#e6efec"/><rect x="430" y="${y - 10}" width="${4.2 * p}" height="10" fill="#118674"/><path d="M740 ${y - 5}h170" stroke="#ddd"/><circle cx="${x}" cy="${y - 5}" r="5" fill="#c7642c"/>`;
-    svg +=
-      text(26, y, models[v][i][0], 600) +
-      text(250, y, e) +
-      text(655, y, p.toFixed(1) + "%") +
-      text(925, y, "$" + c.toFixed(2));
-  });
-  download("svg", new Blob([svg + "</svg>"], { type: "image/svg+xml" }));
+  download(
+    "svg",
+    new Blob([$(".chart svg").outerHTML], { type: "image/svg+xml" }),
+  );
 }
+onresize = () => {
+  if (page === "overview") chart();
+};
+onscroll = () => (tip.hidden = true);
 dialog.onclose = () => {
+  tip.hidden = true;
+  document.body.append(tip);
   dialog.innerHTML = "";
 };
 dialog.onclick = (e) => {
@@ -295,7 +449,7 @@ function pop(title, body, wide = false) {
   dialog.showModal();
 }
 function expand() {
-  pop("Model comparison", '<div class="chart"></div>', true);
+  pop("Pass rate vs. cost", '<div class="chart"></div>', true);
   chart();
 }
 const runNames = ["Claude Opus 5.5", "Claude Opus 5.6", "GPT-6.3 Astra"];
@@ -340,10 +494,10 @@ function matrix() {
     if (!runs.length) return "<td>—</td>";
     const n = runs.filter((r) => r[2]).length,
       f = n / runs.length;
-    return `<td><button title="${esc(t.id)} · ${runModel(k)} · ${level(k)}" style="background:hsl(166 48% ${96 - 68 * f}%);color:${f > 0.7 ? "#ffffff" : "#082d28"}" onclick="detail(${t.row},${k},${round || 0})">${n} / ${runs.length}</button></td>`;
+    return `<td><button title="${esc(t.id)} · ${runModel(k)} · ${level(k)}" style="background:${shade(f)};color:${f > 0.6 ? "white" : "#162644"}" onclick="detail(${t.row},${k},${round || 0})">${n} / ${runs.length}</button></td>`;
   };
   $("#results").innerHTML =
-    `<div class="sub"><b>${filtered.length} tasks · Passes / runs</b><small>Darker green means higher pass rate · Round 4 covers xhigh only</small></div><div class="scroll card matrix"><table><thead><tr><th>Task</th>${ks.map((k) => "<th>" + runModel(k) + "<small>" + level(k) + "</small></th>").join("")}</tr></thead><tbody>${filtered.map((t) => '<tr><td><button onclick="detail(' + t.row + ',-1,0)">' + esc(t.id) + "</button></td>" + ks.map((k) => cell(t, k)).join("") + "</tr>").join("")}</tbody></table>${filtered.length ? "" : '<p class="empty">No matching tasks.</p>'}</div>`;
+    `<div class="sub"><b>${filtered.length} tasks · Passes / runs</b><small>Darker blue means higher pass rate · Round 4 covers xhigh only</small></div><div class="scroll card matrix"><table><thead><tr><th>Task</th>${ks.map((k) => "<th>" + runModel(k) + "<small>" + level(k) + "</small></th>").join("")}</tr></thead><tbody>${filtered.map((t) => '<tr><td><button onclick="detail(' + t.row + ',-1,0)">' + esc(t.id) + "</button></td>" + ks.map((k) => cell(t, k)).join("") + "</tr>").join("")}</tbody></table>${filtered.length ? "" : '<p class="empty">No matching tasks.</p>'}</div>`;
 }
 function show() {
   let runs = page === "runs";
@@ -432,7 +586,123 @@ function detail(i, k, n) {
 }
 function about() {
   $("#content").innerHTML =
-    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The green scale runs from 0 to 50% pass rate. The amber marker shows average cost per task on a linear scale from $0 to $25 for V2 and $0 to $5 for V1. Most efficient shows the Pareto frontier among the selected models. Each configuration on this frontier has a higher pass rate than any cheaper option. Ranks reflect pass rate across all selected configurations.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2 scores are rounded values from the ${link("reference.png", "V2.0.1 figure")}, averaged over three runs. The original figure includes standard deviation bars.</p><h3>Run data</h3><p>The December 23–25, 2026 evaluation includes 1,680 runs on 80 V2 tasks using mini-swe-agent 2.4.6. Medium has three rounds and xhigh has four. Regraded results replace the original verdicts. Reference patch failures count in the denominator. The overview uses a different results snapshot, so its pass rates may differ.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
+    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2 scores are rounded values from the ${link("reference.png", "V2.0.1 figure")}, averaged over three runs. The original figure includes standard deviation bars.</p><h3>Run data</h3><p>The December 23–25, 2026 evaluation includes 1,680 runs on 80 V2 tasks using mini-swe-agent 2.4.6. Medium has three rounds and xhigh has four. Regraded results replace the original verdicts. Reference patch failures count in the denominator. The V2 task heatmap uses these same runs. Its language view groups runs by programming language. The overview scatterplot uses a different results snapshot, so its pass rates may differ.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
 }
+// Language order follows the published V1 results table.
+const languages = ["Python", "Java", "TypeScript", "Go", "C", "C++", "Rust"];
+const byLanguage = [
+  [17.2, 15.4, 14.3, 26.1, 50, 45.5, 27.3],
+  [13.8, 19.2, 32.1, 13, 65, 40.9, 40.9],
+  [17.2, 15.4, 21.4, 13, 45, 31.8, 13.6],
+  [13.8, 7.7, 25, 21.7, 50, 22.7, 27.3],
+  [17.2, 23.1, 21.4, 17.4, 60, 31.8, 22.7],
+  [17.2, 7.7, 10.7, 13, 45, 27.3, 31.8],
+  [13.8, 19.2, 0, 8.7, 45, 36.4, 22.7],
+  [17.2, 30.8, 53.6, 26.1, 50, 36.4, 63.6],
+  [48.3, 19.2, 35.7, 26.1, 75, 36.4, 54.5],
+  [20.7, 34.6, 28.6, 34.8, 65, 45.5, 36.4],
+  [24.1, 30.8, 10.7, 43.5, 70, 45.5, 18.2],
+  [37.9, 26.9, 17.9, 39.1, 65, 54.5, 22.7],
+];
+const blues = [
+  "#edf1f8",
+  "#c9dafe",
+  "#9dbdfd",
+  "#7099f2",
+  "#406ad4",
+  "#2d54bf",
+  "#173889",
+];
+const shade = (f) => blues[Math.round(f * 6)];
+let grouped = false,
+  mobileLang = 0;
+const narrow = matchMedia("(max-width: 760px)");
+narrow.onchange = () => {
+  if (page === "overview") heatmap();
+};
+function heatmap() {
+  const byTask = V2 && !grouped;
+  const compact = byTask && narrow.matches;
+  const visible = compact ? [languages[mobileLang]] : languages;
+  const groups = visible.map((l) => list.filter((t) => t.lang === l));
+  const keys = V2
+    ? [2, 3, 0, 1, 4, 5].filter((k) => selected.includes([1, 1, 0, 0, 2, 2][k]))
+    : scores.v1.map((_, i) => i).filter((k) => selected.includes(k % 6));
+  const caption = V2
+    ? "Dec 23–25 evaluation · 1,680 runs · Separate from V2.0.1 above"
+    : "V1 · Per-language results from the paper";
+  const data = keys
+    .map((k) => {
+      const model = V2 ? runModel(k) : models.v1[k % 6][0],
+        config = V2 ? level(k) : scores.v1[k][1];
+      const name = `<div class="hmName">${logo(V2 ? (k >= 4 ? "openai" : "claude-color") : models.v1[k % 6][1])}${model}<small>${config}</small></div>`;
+      const tiles = groups
+        .map((tasks, j) => {
+          const trials = (t) => t.runs.filter((r) => r[0] === k);
+          if (!byTask) {
+            const rs = tasks.flatMap(trials);
+            const value = V2
+              ? (100 * rs.filter((r) => r[2]).length) / rs.length
+              : byLanguage[k][j];
+            const f = value / 100;
+            return `<span class="hmAvg" style="background:${shade(f)};color:${f >= 0.75 ? "white" : "#14213c"}">${value.toFixed(1)}%</span>`;
+          }
+          return (
+            '<div class="tileGroup">' +
+            tasks
+              .map((t) => {
+                const rs = trials(t),
+                  n = rs.filter((r) => r[2]).length;
+                const label =
+                  esc(t.id) +
+                  " · " +
+                  model +
+                  " " +
+                  config +
+                  " · " +
+                  n +
+                  "/" +
+                  rs.length +
+                  " passed";
+                return `<button aria-label="${label}" data-label="${label}" style="background:${shade(n / rs.length)}" onclick="tip.hidden=true;detail(${t.row},${k},0)"></button>`;
+              })
+              .join("") +
+            "</div>"
+          );
+        })
+        .join("");
+      return name + tiles;
+    })
+    .join("");
+  $("#heat").innerHTML =
+    `<div class="plothead"><h3>${V2 ? "Task" : "Language"} heatmap</h3>
+ <div class="range">0%${blues.map((b) => '<i style="background:' + b + '"></i>').join("")}100%</div>
+ ${V2 ? `<div class="hmView"><button aria-pressed="${byTask}" onclick="grouped=false;heatmap()">By task</button><button aria-pressed="${grouped}" onclick="grouped=true;heatmap()">By language</button></div>` : ""}</div>
+ ${compact ? `<label class="control">${visible[0]} ${I.ChevronDown}<select aria-label="Heatmap language" onchange="mobileLang=this.selectedIndex;heatmap()">${languages.map((l, i) => "<option " + (mobileLang === i ? "selected" : "") + ">" + l + "</option>").join("")}</select></label>` : ""}
+ ${!keys.length ? '<p class="empty">No per-task results for this selection. <button onclick="choose(-1)">Show all models</button></p>' : ""}
+ <div class="scroll"><div class="heatGrid ${byTask ? "individual" : ""}" style="grid-template-columns:${V2 ? 236 : 282}px ${groups.map((g) => (byTask ? g.length : 1) + "fr").join(" ")}">
+ <span class="hmName">Model · ${V2 ? "Effort" : "Agent"}</span>${visible.map((l, i) => "<span>" + (narrow.matches ? ["Py", "Java", "TS", "Go", "C", "C++", "Rust"][i] : l) + "</span>").join("")}${data}</div></div>
+ <div class="note">${I.Info}${caption}${byTask ? "<span>Select a cell to inspect a task.</span>" : ""}</div>`;
+  $("#heat")
+    .querySelectorAll("[data-label]")
+    .forEach((button) => {
+      button.onfocus = button.onmouseenter = () => {
+        const r = button.getBoundingClientRect();
+        tip.textContent = button.dataset.label;
+        tip.hidden = false;
+        tip.style.left =
+          Math.max(
+            6,
+            Math.min(
+              innerWidth - tip.offsetWidth - 6,
+              r.x - tip.offsetWidth / 2,
+            ),
+          ) + "px";
+        tip.style.top = Math.max(5, r.top - tip.offsetHeight - 8) + "px";
+      };
+      button.onblur = button.onmouseleave = () => (tip.hidden = true);
+    });
+}
+
 onhashchange = route;
 route();
