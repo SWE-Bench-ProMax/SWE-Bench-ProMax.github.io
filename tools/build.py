@@ -43,6 +43,16 @@ def text_patch(patch):
                   "[Binary data omitted]\n", patch, flags=re.M | re.S)
 
 
+def write_runs(i, traces, patches):
+    assert set(traces) == set(patches)
+    for sub in ["traces","patches"]:
+        (OUT/sub/str(i)).mkdir(exist_ok=True)
+    for key, trace in traces.items():
+        (OUT/"traces"/str(i)/f"{key}.json").write_text(compact(trace))
+        body = gzip.compress(patches[key].encode(), compresslevel=6, mtime=0)
+        (OUT/"patches"/str(i)/f"{key}.bin").write_bytes(body)
+
+
 def build(root):
     data = {v: task_rows(Path(v+".json")) for v in ("v1","v2")}
     board = read(root/"leaderboard.json")
@@ -91,8 +101,7 @@ def build(root):
         (OUT/sub).mkdir(exist_ok=True)
     for i,record in enumerate(traces):
         assert len(record)==27
-        (OUT/"traces"/f"{i}.json").write_text(compact(record))
-        (OUT/"patches"/f"{i}.bin").write_bytes(gzip.compress(compact(patches[i]).encode(),compresslevel=5,mtime=0))
+        write_runs(i, record, patches[i])
     (OUT/"data.js").write_text("const tasks="+compact(data)+";\nconst configs="+compact(configs)+";")
     shutil.copyfile(root/"promax_v2_pareto_cost.png",OUT/"reference.png")
 

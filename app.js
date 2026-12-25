@@ -638,12 +638,11 @@ async function loadPatch(section, i, k, n) {
   if (panel.childNodes.length) return;
   panel.textContent = "Loading patch…";
   try {
-    const res = await fetch("patches/" + i + ".bin?v=201");
+    const res = await fetch(`patches/${i}/${k}-${n}.bin?v=201`);
     if (!res.ok) throw Error(res.status);
-    const data = await new Response(
+    const patch = await new Response(
       res.body.pipeThrough(new DecompressionStream("gzip")),
-    ).json();
-    const patch = data[k + "-" + n];
+    ).text();
     if (!patch) {
       panel.textContent = "No changes submitted.";
       return;
@@ -689,11 +688,9 @@ async function trajectory(i, k, n) {
   const panel = $("#trajectory");
   panel.innerHTML = "<p>Loading trajectory…</p>";
   try {
-    const response = await fetch("traces/" + i + ".json?v=201");
+    const response = await fetch(`traces/${i}/${k}-${n}.json?v=201`);
     if (!response.ok) throw Error(response.status);
-    const [status, steps, inputs, outputs] = (await response.json())[
-      k + "-" + n
-    ];
+    const [status, steps, inputs, outputs] = await response.json();
     if (!panel.isConnected) return;
     panel.innerHTML = `<div class="traceHead"><h4>Tool trajectory · ${steps.length} steps</h4><button onclick="copyRun(this,${i},${k},${n})">Copy link</button></div>
     <small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><small> Each row summarizes one tool action. Commands, raw output and private paths are omitted.</small>
