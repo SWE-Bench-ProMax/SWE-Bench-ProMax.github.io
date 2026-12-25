@@ -18,20 +18,20 @@ const logo = (name) =>
   `<img width="19" height="19" src="assets/${name}.svg" alt="">`;
 const models = {
   v2: [
-    ["Claude Opus 5.6", "claude-color", "#e26232"],
-    ["Claude Opus 5.5", "claude-color", "#d48a58"],
-    ["GPT-6.3 Astra", "openai", "#15836c"],
-    ["GPT-6 Luna", "openai", "#10a57f"],
-    ["DeepSeek-V4.1-Flash", "deepseek-color", "#8054db"],
-    ["Gemini 4 Neon", "gemini-color", "#326ef2"],
+    ["Claude Opus 5.6", "claude-color", "#ff9678"],
+    ["Claude Opus 5.5", "claude-color", "#ffd077"],
+    ["GPT-6.3 Astra", "openai", "#54e8bc"],
+    ["GPT-6 Luna", "openai", "#60e7d5"],
+    ["DeepSeek-V4.1-Flash", "deepseek-color", "#c2a0ff"],
+    ["Gemini 4 Neon", "gemini-color", "#78baff"],
   ],
   v1: [
-    ["Gemini 3 Pro", "gemini-color", "#326ef2"],
-    ["Claude Sonnet 4.6", "claude-color", "#dc6639"],
-    ["GPT-5.2", "openai", "#188366"],
-    ["GLM-5", "zhipu-color", "#259fb6"],
-    ["Kimi K2.5", "kimi-color", "#444"],
-    ["Qwen3.5", "qwen-color", "#8054db"],
+    ["Gemini 3 Pro", "gemini-color", "#78baff"],
+    ["Claude Sonnet 4.6", "claude-color", "#ff9678"],
+    ["GPT-5.2", "openai", "#54e8bc"],
+    ["GLM-5", "zhipu-color", "#55cce1"],
+    ["Kimi K2.5", "kimi-color", "#f3cd86"],
+    ["Qwen3.5", "qwen-color", "#c2a0ff"],
   ],
 };
 // V2 values transcribed from the supplied v2.0.1 figure. V1 from the paper's main results table.
@@ -120,11 +120,20 @@ function route() {
     link(repoUrl, "GitHub") +
     link("mailto:yuling.shi@sjtu.edu.cn", "Contact");
   let version = `<label class="control">${I.Database} Dataset <strong>${v.toUpperCase()}</strong>${I.ChevronDown}<select aria-label="Dataset version" onchange="location.hash=this.value+'/${page}'"><option value="v2">V2</option><option value="v1" ${V2 ? "" : "selected"}>V1</option></select></label>`;
-  let stats = `${I.Boxes}${list.length} tasks <i></i>${I.FolderGit2}${unique(list.map((t) => t.repo)).length} repositories <i></i>${I.CodeXml}7 languages`;
+  const stats = [
+    [I.Boxes, list.length, "Tasks"],
+    [I.FolderGit2, unique(list.map((t) => t.repo)).length, "Repositories"],
+    [I.CodeXml, 7, "Languages"],
+  ]
+    .map(
+      ([icon, count, title]) =>
+        `<div><b>${count}</b><span>${icon}${title}</span></div>`,
+    )
+    .join("");
   let overview = page === "overview";
   main.innerHTML =
     (overview
-      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>A continuously updated benchmark for large-scale, cross-file refactoring across seven programming languages.</p><div class="stats">${stats}</div></div></section>`
+      ? `<section class="hero"><div><h1>SWE-Bench-<span>ProMax</span></h1><p>A continuously updated benchmark for large-scale, cross-file refactoring across seven programming languages.</p></div><div class="stats">${stats}</div></section>`
       : "") +
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
@@ -230,8 +239,8 @@ function chart() {
       ((R - L) * Math.log(1 + c / (V2 ? 0.8 : 0.1))) /
         Math.log(1 + (V2 ? 26 : 5) / (V2 ? 0.8 : 0.1));
     let Y = (p) => B - ((B - T) * (p - (V2 ? 20 : 15))) / (V2 ? 20 : 30);
-    let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="Inter,Arial,sans-serif" font-size="12" fill="#70757d"><rect width="100%" height="100%" fill="white"/>`;
-    const line = (x, y, u, z, stroke = "#e6e7e8", dash = "4 4") =>
+    let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="Inter,Arial,sans-serif" font-size="12" fill="#a7b1cb"><rect width="100%" height="100%" fill="#151b30"/>`;
+    const line = (x, y, u, z, stroke = "#333a52", dash = "4 4") =>
       `<path d="M${x} ${y}L${u} ${z}" stroke="${stroke}" stroke-dasharray="${dash}"/>`;
     const txt = (x, y, t, anchor = "middle", style = "") =>
       `<text x="${x}" y="${y}" text-anchor="${anchor}" ${style}>${t}</text>`;
@@ -251,7 +260,7 @@ function chart() {
           Y(y),
           R,
           Y(y),
-          "#e6e7e8",
+          "#333a52",
           y === (V2 ? 20 : 15) ? "none" : "4 4",
         ) + txt(L - 10, Y(y) + 4, y + "%", "end");
     for (let x of V2
@@ -261,7 +270,7 @@ function chart() {
       : small
         ? [0, 0.2, 1, 5]
         : [0, 0.1, 0.2, 0.5, 1, 2, 5])
-      svg += line(X(x), T, X(x), B, "#efefef") + txt(X(x), B + 21, "$" + x);
+      svg += line(X(x), T, X(x), B, "#282f46") + txt(X(x), B + 21, "$" + x);
     let pts = rows.map(([i, e, c, p, f]) => ({
       i,
       e,
@@ -277,13 +286,14 @@ function chart() {
       for (let b of pts)
         if (a.i === b.i && a.c < b.c)
           svg += line(a.x, a.y, b.x, b.y, a.color + "77", "5 5");
-    svg +=
-      '<polyline points="' +
-      pts
-        .filter((t) => t.f)
-        .map((t) => t.x + "," + t.y)
-        .join(" ") +
-      '" fill="none" stroke="#343940" stroke-width="2.4" stroke-linejoin="round"/>';
+    const frontier = pts.filter((t) => t.f);
+    const path = frontier.map((t) => t.x + "," + t.y).join(" ");
+    const gradient = el.closest("dialog") ? "expandedFill" : "frontierFill";
+    if (frontier.length > 1) {
+      svg += `<defs><linearGradient id="${gradient}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#9184ff" stop-opacity=".21"/><stop offset="1" stop-color="#9184ff" stop-opacity="0"/></linearGradient></defs>
+        <polygon points="${path} ${frontier.at(-1).x},${B} ${frontier[0].x},${B}" fill="url(#${gradient})"/>
+        <polyline points="${path}" fill="none" stroke="#b8b0ff" stroke-width="2.4" stroke-linejoin="round"/>`;
+    }
     let boxes = pts.map((t) => [t.x - 11, t.y - 11, t.x + 11, t.y + 11]);
     for (let t of [...pts].sort((a, b) => b.f - a.f || b.p - a.p)) {
       let { x, y, name, color, f, p, c, e } = t;
@@ -360,15 +370,15 @@ function chart() {
           continue;
         boxes.push([a, b, a + width, b + height]);
         if (Math.hypot(x - u, y - z) > (small ? 24 : 47))
-          svg += line(x, y, u, z, "#bcc1c8", "none");
+          svg += line(x, y, u, z, "#626d8d", "none");
         svg +=
-          `<g stroke="white" stroke-width="4" paint-order="stroke" pointer-events="none">` +
+          `<g stroke="#151b30" stroke-width="4" paint-order="stroke" pointer-events="none">` +
           txt(
             u,
             z + (small ? 4 : -3),
             label,
             "middle",
-            `font-weight="${f ? 680 : 550}" fill="${f ? color : "#424956"}" font-size="13"`,
+            `font-weight="${f ? 680 : 550}" fill="${f ? color : "#dce1f0"}" font-size="13"`,
           ) +
           (small
             ? ""
@@ -385,7 +395,7 @@ function chart() {
     }
     pts.forEach(({ x, y, f, color, name, e, c, p }, j) => {
       let title = name + " · " + e + " · " + p + "% · $" + c.toFixed(2);
-      svg += `<g tabindex="0" role="button" aria-label="${title}" data-point="${j}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="6.3" stroke-width="2.7" fill="${f ? color : "white"}" stroke="${f ? "white" : color}"/></g>`;
+      svg += `<g tabindex="0" role="button" aria-label="${title}" data-point="${j}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="${f ? color : "transparent"}" fill-opacity=".18"/><circle cx="${x}" cy="${y}" r="6.3" stroke-width="2.7" fill="${f ? color : "#151b30"}" stroke="${f ? "#151b30" : color}"/></g>`;
     });
     el.innerHTML = svg + "</svg>";
     el.querySelectorAll("[data-point]").forEach((g) => {
@@ -493,10 +503,10 @@ function matrix() {
     if (!runs.length) return "<td>—</td>";
     const n = runs.filter((r) => r[2]).length,
       f = n / runs.length;
-    return `<td><button title="${esc(t.id)} · ${runModel(k)} · ${level(k)}" style="background:hsl(155 43% ${96 - 65 * f}%);color:${f > 0.6 ? "white" : "#1d4336"}" onclick="detail(${t.row},${k},${round || 0})">${n} / ${runs.length}</button></td>`;
+    return `<td><button title="${esc(t.id)} · ${runModel(k)} · ${level(k)}" style="background:hsl(168 48% ${14 + 55 * f}%);color:${f > 0.35 ? "#081923" : "#dcfff6"}" onclick="detail(${t.row},${k},${round || 0})">${n} / ${runs.length}</button></td>`;
   };
   $("#results").innerHTML =
-    `<div class="sub"><b>${filtered.length} tasks · Passes / runs</b><small>Darker green means higher pass rate · Round 4 covers xhigh only</small></div><div class="scroll card matrix"><table><thead><tr><th>Task</th>${ks.map((k) => "<th>" + runModel(k) + "<small>" + level(k) + "</small></th>").join("")}</tr></thead><tbody>${filtered.map((t) => '<tr><td><button onclick="detail(' + t.row + ',-1,0)">' + esc(t.id) + "</button></td>" + ks.map((k) => cell(t, k)).join("") + "</tr>").join("")}</tbody></table>${filtered.length ? "" : '<p class="empty">No matching tasks.</p>'}</div>`;
+    `<div class="sub"><b>${filtered.length} tasks · Passes / runs</b><small>Brighter green means higher pass rate · Round 4 covers xhigh only</small></div><div class="scroll card matrix"><table><thead><tr><th>Task</th>${ks.map((k) => "<th>" + runModel(k) + "<small>" + level(k) + "</small></th>").join("")}</tr></thead><tbody>${filtered.map((t) => '<tr><td><button onclick="detail(' + t.row + ',-1,0)">' + esc(t.id) + "</button></td>" + ks.map((k) => cell(t, k)).join("") + "</tr>").join("")}</tbody></table>${filtered.length ? "" : '<p class="empty">No matching tasks.</p>'}</div>`;
 }
 function show() {
   let runs = page === "runs";
