@@ -96,7 +96,7 @@ function route() {
   v = a === "v1" ? a : "v2";
   V2 = v === "v2";
   page = Object.hasOwn(tabs, b) ? b : "overview";
-  heat = grouped = false;
+  heat = false;
   list = tasks[v];
   selected = models[v].map((_, i) => i);
   q = lang = model = effort = round = result = "";
@@ -129,7 +129,7 @@ function route() {
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div><button title="Download chart as SVG" aria-label="Download chart" onclick="saveChart()">${I.Download}</button><button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button></div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · Mean of 3 runs · Standard API pricing" + link("reference.png", "Reference figure") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><section class="card" id="heat"></section><div id="ranking"></div>`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div><button title="Download chart as SVG" aria-label="Download chart" onclick="saveChart()">${I.Download}</button><button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button></div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · Mean of 3 runs · Standard API pricing" + link("reference.png", "Reference figure") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking"></div>`;
     compare();
   } else if (page === "about") about();
   else explore();
@@ -167,7 +167,6 @@ function compare() {
     .sort((a, b) => a[2] - b[2])
     .map((r, i, a) => [...r, a.slice(0, i).every((x) => x[3] < r[3])]);
   chart();
-  heatmap();
   ranking();
 }
 function ranking() {
@@ -586,24 +585,8 @@ function detail(i, k, n) {
 }
 function about() {
   $("#content").innerHTML =
-    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2 scores are rounded values from the ${link("reference.png", "V2.0.1 figure")}, averaged over three runs. The original figure includes standard deviation bars.</p><h3>Run data</h3><p>The December 23–25, 2026 evaluation includes 1,680 runs on 80 V2 tasks using mini-swe-agent 2.4.6. Medium has three rounds and xhigh has four. Regraded results replace the original verdicts. Reference patch failures count in the denominator. The V2 task heatmap uses these same runs. Its language view groups runs by programming language. The overview scatterplot uses a different results snapshot, so its pass rates may differ.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
+    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2 scores are rounded values from the ${link("reference.png", "V2.0.1 figure")}, averaged over three runs. The original figure includes standard deviation bars.</p><h3>Run data</h3><p>The December 23–25, 2026 evaluation includes 1,680 runs on 80 V2 tasks using mini-swe-agent 2.4.6. Medium has three rounds and xhigh has four. Regraded results replace the original verdicts. Reference patch failures count in the denominator. The V2 task heatmap uses these same runs. The overview scatterplot uses a different results snapshot, so its pass rates may differ.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
 }
-// Language order follows the published V1 results table.
-const languages = ["Python", "Java", "TypeScript", "Go", "C", "C++", "Rust"];
-const byLanguage = [
-  [17.2, 15.4, 14.3, 26.1, 50, 45.5, 27.3],
-  [13.8, 19.2, 32.1, 13, 65, 40.9, 40.9],
-  [17.2, 15.4, 21.4, 13, 45, 31.8, 13.6],
-  [13.8, 7.7, 25, 21.7, 50, 22.7, 27.3],
-  [17.2, 23.1, 21.4, 17.4, 60, 31.8, 22.7],
-  [17.2, 7.7, 10.7, 13, 45, 27.3, 31.8],
-  [13.8, 19.2, 0, 8.7, 45, 36.4, 22.7],
-  [17.2, 30.8, 53.6, 26.1, 50, 36.4, 63.6],
-  [48.3, 19.2, 35.7, 26.1, 75, 36.4, 54.5],
-  [20.7, 34.6, 28.6, 34.8, 65, 45.5, 36.4],
-  [24.1, 30.8, 10.7, 43.5, 70, 45.5, 18.2],
-  [37.9, 26.9, 17.9, 39.1, 65, 54.5, 22.7],
-];
 const blues = [
   "#edf1f8",
   "#c9dafe",
@@ -614,95 +597,5 @@ const blues = [
   "#173889",
 ];
 const shade = (f) => blues[Math.round(f * 6)];
-let grouped = false,
-  mobileLang = 0;
-const narrow = matchMedia("(max-width: 760px)");
-narrow.onchange = () => {
-  if (page === "overview") heatmap();
-};
-function heatmap() {
-  const byTask = V2 && !grouped;
-  const compact = byTask && narrow.matches;
-  const visible = compact ? [languages[mobileLang]] : languages;
-  const groups = visible.map((l) => list.filter((t) => t.lang === l));
-  const keys = V2
-    ? [2, 3, 0, 1, 4, 5].filter((k) => selected.includes([1, 1, 0, 0, 2, 2][k]))
-    : scores.v1.map((_, i) => i).filter((k) => selected.includes(k % 6));
-  const caption = V2
-    ? "Dec 23–25 evaluation · 1,680 runs · Separate from V2.0.1 above"
-    : "V1 · Per-language results from the paper";
-  const data = keys
-    .map((k) => {
-      const model = V2 ? runModel(k) : models.v1[k % 6][0],
-        config = V2 ? level(k) : scores.v1[k][1];
-      const name = `<div class="hmName">${logo(V2 ? (k >= 4 ? "openai" : "claude-color") : models.v1[k % 6][1])}${model}<small>${config}</small></div>`;
-      const tiles = groups
-        .map((tasks, j) => {
-          const trials = (t) => t.runs.filter((r) => r[0] === k);
-          if (!byTask) {
-            const rs = tasks.flatMap(trials);
-            const value = V2
-              ? (100 * rs.filter((r) => r[2]).length) / rs.length
-              : byLanguage[k][j];
-            const f = value / 100;
-            return `<span class="hmAvg" style="background:${shade(f)};color:${f >= 0.75 ? "white" : "#14213c"}">${value.toFixed(1)}%</span>`;
-          }
-          return (
-            '<div class="tileGroup">' +
-            tasks
-              .map((t) => {
-                const rs = trials(t),
-                  n = rs.filter((r) => r[2]).length;
-                const label =
-                  esc(t.id) +
-                  " · " +
-                  model +
-                  " " +
-                  config +
-                  " · " +
-                  n +
-                  "/" +
-                  rs.length +
-                  " passed";
-                return `<button aria-label="${label}" data-label="${label}" style="background:${shade(n / rs.length)}" onclick="tip.hidden=true;detail(${t.row},${k},0)"></button>`;
-              })
-              .join("") +
-            "</div>"
-          );
-        })
-        .join("");
-      return name + tiles;
-    })
-    .join("");
-  $("#heat").innerHTML =
-    `<div class="plothead"><h3>${V2 ? "Task" : "Language"} heatmap</h3>
- <div class="range">0%${blues.map((b) => '<i style="background:' + b + '"></i>').join("")}100%</div>
- ${V2 ? `<div class="hmView"><button aria-pressed="${byTask}" onclick="grouped=false;heatmap()">By task</button><button aria-pressed="${grouped}" onclick="grouped=true;heatmap()">By language</button></div>` : ""}</div>
- ${compact ? `<label class="control">${visible[0]} ${I.ChevronDown}<select aria-label="Heatmap language" onchange="mobileLang=this.selectedIndex;heatmap()">${languages.map((l, i) => "<option " + (mobileLang === i ? "selected" : "") + ">" + l + "</option>").join("")}</select></label>` : ""}
- ${!keys.length ? '<p class="empty">No per-task results for this selection. <button onclick="choose(-1)">Show all models</button></p>' : ""}
- <div class="scroll"><div class="heatGrid ${byTask ? "individual" : ""}" style="grid-template-columns:${V2 ? 236 : 282}px ${groups.map((g) => (byTask ? g.length : 1) + "fr").join(" ")}">
- <span class="hmName">Model · ${V2 ? "Effort" : "Agent"}</span>${visible.map((l, i) => "<span>" + (narrow.matches ? ["Py", "Java", "TS", "Go", "C", "C++", "Rust"][i] : l) + "</span>").join("")}${data}</div></div>
- <div class="note">${I.Info}${caption}${byTask ? "<span>Select a cell to inspect a task.</span>" : ""}</div>`;
-  $("#heat")
-    .querySelectorAll("[data-label]")
-    .forEach((button) => {
-      button.onfocus = button.onmouseenter = () => {
-        const r = button.getBoundingClientRect();
-        tip.textContent = button.dataset.label;
-        tip.hidden = false;
-        tip.style.left =
-          Math.max(
-            6,
-            Math.min(
-              innerWidth - tip.offsetWidth - 6,
-              r.x - tip.offsetWidth / 2,
-            ),
-          ) + "px";
-        tip.style.top = Math.max(5, r.top - tip.offsetHeight - 8) + "px";
-      };
-      button.onblur = button.onmouseleave = () => (tip.hidden = true);
-    });
-}
-
 onhashchange = route;
 route();
