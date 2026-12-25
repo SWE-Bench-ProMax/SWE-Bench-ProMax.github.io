@@ -3,6 +3,7 @@ const $ = (s) => document.querySelector(s),
   dialog = $("dialog"),
   tip = $("#tip");
 const hf = "https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax",
+  repoUrl = "https://github.com/key4127/SWE-Bench-ProMax",
   paper = "https://arxiv.org/abs/2608.09802";
 const esc = (s) =>
   String(s)
@@ -111,11 +112,13 @@ function route() {
     .join("");
   $("aside").innerHTML =
     link(paper, I.FileText + "Paper") +
-    link(hf + "/viewer/" + v, logo("huggingface-color") + "Dataset");
+    link(hf + "/viewer/" + v, logo("huggingface-color") + "Dataset") +
+    link(repoUrl, logo("github") + "<span>GitHub</span>");
   $("footer").innerHTML =
     "<b>SWE-Bench-ProMax</b>" +
     link(paper, "Paper") +
     link(hf, "Hugging Face") +
+    link(repoUrl, "GitHub") +
     link("mailto:yuling.shi@sjtu.edu.cn", "Contact");
   let version = `<label class="control">${I.Database} Dataset <strong>${v.toUpperCase()}</strong>${I.ChevronDown}<select aria-label="Dataset version" onchange="location.hash=this.value+'/${page}'"><option value="v2">V2</option><option value="v1" ${V2 ? "" : "selected"}>V1</option></select></label>`;
   let stats = `${I.Boxes}${list.length} tasks <i></i>${I.FolderGit2}${unique(list.map((t) => t.repo)).length} repositories <i></i>${I.CodeXml}7 languages`;
