@@ -91,7 +91,6 @@ const tabs = {
   runs: "Runs",
   about: "About",
 };
-const art = landscape();
 function route() {
   let [a, b] = location.hash.slice(1).split("/");
   v = a === "v1" ? a : "v2";
@@ -125,7 +124,7 @@ function route() {
   let overview = page === "overview";
   main.innerHTML =
     (overview
-      ? `<section class="hero">${art}<div><div class="tag"><span></span> COLM 2026</div><h1>SWE-Bench-ProMax</h1><p>A continuously updated benchmark for large-scale, cross-file<br class="wide"> refactoring across seven programming languages.</p><div class="stats">${stats}</div></div></section>`
+      ? `<section class="hero"><div><div class="tag"><span></span> COLM 2026</div><h1>SWE-Bench-ProMax</h1><p>A continuously updated benchmark for large-scale, cross-file refactoring across seven programming languages.</p><div class="stats">${stats}</div></div></section>`
       : "") +
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {

@@ -125,18 +125,11 @@ a:hover,
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 283px;
+  padding: 34px 0 30px;
   border-bottom: 1px solid var(--line);
 }
 .hero > div {
   position: relative;
-}
-.art {
-  width: 48%;
-  height: auto;
-  position: absolute;
-  right: -1%;
-  mask-image: radial-gradient(ellipse closest-side, #000 66%, transparent 106%);
 }
 .tag {
   font-size: 11px;
@@ -569,13 +562,7 @@ body:has(dialog[open]) {
   .hero p {
     font-size: 15px;
   }
-  .art {
-    right: -4%;
-    width: 46%;
-  }
-  .hero {
-    min-height: 245px;
-  }
+
   .legend {
     font-size: 11px;
   }
@@ -604,8 +591,6 @@ body:has(dialog[open]) {
   .hero p {
     font-size: 14px;
   }
-  .art,
-  .wide,
   .legend,
   .meter {
     display: none;
