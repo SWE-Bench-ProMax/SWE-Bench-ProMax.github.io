@@ -1,6 +1,6 @@
 # SWE-Bench-ProMax website
 
-Open index.html or serve this directory with Python's HTTP server. GitHub Pages can publish the repository root as a static site without a build. All asset links are relative.
+Serve this directory with Python's HTTP server. GitHub Pages can publish the repository root as a static site without a build. All asset links are relative.
 
 ## Data sources
 
@@ -17,3 +17,9 @@ To regenerate data.js, work in a temporary directory outside the site. Download 
 The importer expects the December archive schema, 80 V2 tasks and 21 formal runs per task. Check task IDs and row order when updating dataset revisions.
 
 Inter, Lucide and Lobe Icons licenses are in assets.
+
+## Tool trajectories
+
+After regenerating data.js, run `python3 -B /path/to/site/tools/traces.py /private/path/to/promax-v2-20261225` on the locally extracted archive. Keep the archive and raw trajectories outside the public repository. The viewer loads one task at a time under traces/. Steps summarize tool actions. The parser recognizes a limited set of tool names and source basenames from the first command line. Durations use the action and tool response timestamps. Output character counts measure the captured raw output. Return codes describe individual commands and are separate from the benchmark verdict.
+
+The citation is from [arXiv BibTeX](https://arxiv.org/bibtex/2608.09802).

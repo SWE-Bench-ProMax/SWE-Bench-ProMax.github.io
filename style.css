@@ -769,3 +769,124 @@ dialog {
     font-size: 14px;
   }
 }
+.actionText,
+.modelName svg {
+  color: var(--accent);
+}
+td .modelName {
+  font-size: 14px;
+  font-weight: 600;
+  gap: 10px;
+}
+.traceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#trajectory {
+  border-block: 1px solid var(--line);
+  margin-top: 18px;
+  padding: 0 0 20px;
+}
+#trajectory .filters {
+  margin: 14px 0;
+  font-size: 13px;
+}
+.traceList {
+  max-height: 38vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 34px 1fr 70px 65px;
+  align-items: baseline;
+  column-gap: 8px;
+  font-size: 12px;
+  padding: 11px 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.step + .step {
+  border-top: 1px solid var(--line);
+}
+.step b {
+  color: #192139;
+  font:
+    600 13px ui-monospace,
+    monospace;
+}
+.step div {
+  overflow-wrap: anywhere;
+}
+.step > small {
+  grid-column: 2/-1;
+}
+.step span:not(:first-child) {
+  text-align: right;
+}
+.step .warn {
+  color: #ae4b19;
+}
+#citation {
+  margin: 22px 0 28px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  scroll-margin-top: 20px;
+}
+#citation p {
+  margin-bottom: 12px;
+}
+#citation a {
+  display: inline;
+  white-space: normal;
+}
+#citation a svg {
+  vertical-align: middle;
+}
+#citation pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+  background: #f6f8fc;
+  padding: 16px;
+  border-radius: 8px;
+  margin: 0;
+}
+article h3 {
+  overflow-wrap: anywhere;
+}
+article h3 img {
+  vertical-align: middle;
+}
+@media (max-width: 600px) {
+  .step {
+    grid-template-columns: 22px minmax(0, 1fr) 48px 54px;
+    column-gap: 4px;
+    padding: 10px 7px;
+    font-size: 11px;
+  }
+  #citation {
+    padding: 12px;
+  }
+  #citation pre {
+    padding: 8px;
+    font-size: 11px;
+  }
+  .traceHead button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  #trajectory .search {
+    min-width: 0;
+  }
+  #trajectory .filters {
+    font-size: 12px;
+  }
+}
