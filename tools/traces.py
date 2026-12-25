@@ -1,10 +1,6 @@
 """Generate public tool timelines from the private, extracted V2 archive."""
-import csv
 import json
 import re
-import sys
-from pathlib import Path
-from build import MODELS, OUTPUT
 
 # Emit only known executable names, source filenames, and numerical metadata.
 TOOLS = set("""rg grep git sed head tail cat awk wc find tree ls pwd nl sort uniq
@@ -44,41 +40,18 @@ def timeline(doc):
     for m in doc["messages"]:
         extra = m.get("extra") or {}
         ts = extra.get("timestamp")
-        if m["role"] == "assistant":
+        if m.get("role") == "assistant" or isinstance(m.get("output"), list):
             for a in extra.get("actions") or []:
                 label, files = action(a.get("command", ""))
                 step = [label, files, None, None, None]
                 steps.append(step)
                 calls[a.get("tool_call_id")] = (step, ts)
-        if m["role"] == "tool" and m.get("tool_call_id") in calls:
-            step, start = calls.pop(m.get("tool_call_id"))
+        key = m.get("tool_call_id") or m.get("call_id")
+        if (m.get("role") == "tool" or m.get("type") == "function_call_output") and key in calls:
+            step, start = calls.pop(key)
             rc = extra.get("returncode")
             step[2] = rc if isinstance(rc, int) else None
             if ts and start:
                 step[3] = max(0, round((ts-start)*1000))
             step[4] = len(extra.get("raw_output") or "")
     return steps
-
-def build_traces(root):
-    dest = OUTPUT.parent / "traces"
-    dest.mkdir(exist_ok=True)
-    tasks = json.loads(OUTPUT.read_text().split("=", 1)[1][:-1])["v2"]
-    ids = {t["id"]:t["row"] for t in tasks}
-    records = [{} for t in tasks]
-    with (root / "instances.csv").open(encoding="utf-8-sig") as handle:
-        for row in csv.DictReader(handle):
-            idx = ids[row["instance_id"]]
-            k = 2*MODELS.index(row["model"]) + int(row["effort"] == "xhigh")
-            n = int(row["round"][-1])
-            path = root / row["effort"] / row["model"] / row["round"] / (row["instance_id"] + ".traj.json")
-            doc = json.loads(path.read_bytes())
-            status = row["exit_status"]
-            assert status.isalpha()
-            records[idx][f"{k}-{n}"] = [status,timeline(doc)]
-    for t, record in zip(tasks,records):
-        assert set(record) == {f"{k}-{n}" for k,n,*_ in t["runs"]}
-        (dest / f'{t["row"]}.json').write_text(json.dumps(record,separators=(",",":")))
-    print(len(records),sum(len(steps) for r in records for status,steps in r.values()))
-
-if __name__ == "__main__":
-    build_traces(Path(sys.argv[1]))

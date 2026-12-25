@@ -890,3 +890,84 @@ article h3 img {
     font-size: 12px;
   }
 }
+.sd {
+  color: #657185;
+  font-size: 12px;
+}
+.price {
+  margin-left: 8px;
+  height: 31px;
+  font-size: 12px;
+}
+.configSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  font-size: 13px;
+  color: #465572;
+  padding: 16px;
+  margin-top: 20px;
+  background: #f6f8fe;
+  border-radius: 10px;
+}
+.patch {
+  margin: 14px 0;
+}
+.patch summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 550;
+}
+.patch select {
+  position: static;
+  opacity: 1;
+  height: 33px;
+  font: 13px monospace;
+  border: 1px solid var(--line);
+  background: white;
+  margin: 12px 0 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.patch pre {
+  overflow: auto;
+  max-height: 40vh;
+  font: 12px/1.6 monospace;
+  padding: 10px;
+  background: #f6f8fc;
+}
+.added {
+  background: #d9f5e5;
+  color: #0b5934;
+}
+.removed {
+  background: #ffe4e4;
+  color: #8f2534;
+}
+.hunk {
+  color: #294eac;
+}
+@media (max-width: 920px) {
+  .plothead {
+    flex-wrap: wrap;
+  }
+  .plothead .legend {
+    display: none;
+  }
+  .price {
+    margin-left: auto;
+  }
+}
+@media (max-width: 400px) {
+  .price {
+    font-size: 11px;
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .plothead h3 {
+    font-size: 14px;
+  }
+  .plothead {
+    gap: 4px;
+  }
+}

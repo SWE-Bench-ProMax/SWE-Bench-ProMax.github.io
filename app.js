@@ -34,19 +34,17 @@ const models = {
     ["Qwen3.5", "qwen-color", "#7741ce"],
   ],
 };
-// V2 values transcribed from the supplied v2.0.1 figure. V1 from the paper's main results table.
+// V2 summaries come from the release. The V1 table comes from the paper.
+let price = "ideal_cost_usd";
 const scores = {
-  v2: [
-    [3, "Medium", 0.05, 21.3],
-    [4, "High", 0.42, 35.8],
-    [0, "Medium", 2.17, 35.4],
-    [1, "Medium", 3.4, 33.3],
-    [5, "High", 3.45, 36.3],
-    [2, "Medium", 3.78, 33.8],
-    [0, "xhigh", 4.59, 37.9],
-    [1, "xhigh", 11.11, 37.1],
-    [2, "xhigh", 24.2, 31.7],
-  ],
+  get v2() {
+    return configs.map((cfg, k) => [
+      models.v2.findIndex((m) => m[0] === cfg.model),
+      level(k),
+      cfg[price],
+      cfg.mean_pct,
+    ]);
+  },
   v1: [
     [
       [0.6, 26.5],
@@ -130,11 +128,11 @@ function route() {
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div><button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button></div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · Mean of 3 runs · Standard API pricing" + link("reference.png", "Reference figure") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking"></div>`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3>${V2 ? `<label class="control price">${price === "ideal_cost_usd" ? "Ideal cache" : "Actual cache"}${I.ChevronDown}<select aria-label="Cache pricing" onchange="price=this.value;this.parentNode.firstChild.textContent=this.selectedOptions[0].text;compare()"><option value="ideal_cost_usd">Ideal cache</option><option value="actual_cost_usd" ${price === "actual_cost_usd" ? "selected" : ""}>Actual cache</option></select></label>` : ""}<div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div><button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button></div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · Mean of 3 rounds · Standard API pricing" + link("reference.png?v=201", "Reference figure") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking"></div>`;
     compare();
   } else if (page === "about") about();
   else explore();
-  if (V2 && page === "runs" && /^[0-5]$/.test(config)) {
+  if (V2 && page === "runs" && /^[0-8]$/.test(config)) {
     const k = Number(config);
     for (const [label, value] of [
       ["All models", runModel(k)],
@@ -190,7 +188,7 @@ function ranking() {
     "Model",
     V2 ? "Reasoning effort" : "Agent",
     "Cost / task",
-    "Pass rate",
+    V2 ? "Pass rate ± SD" : "Pass rate",
     "Explore",
   ];
   $("#ranking").innerHTML =
@@ -208,7 +206,7 @@ function ranking() {
       )
       .map(
         ([i, e, c, p], j) =>
-          `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b></td><td class="actionText">${configKey(i, e) >= 0 ? "Trajectories" : "Results"} →</td></tr>`,
+          `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b>${V2 ? `<span class="sd"> ± ${configs[configKey(i, e)].sd_pct}</span>` : ""}</td><td class="actionText">${configKey(i, e) >= 0 ? "Trajectories" : "Results"} →</td></tr>`,
       )
       .join("")}</tbody></table></div>`;
 }
@@ -311,10 +309,13 @@ function chart() {
         const offsets = V2
           ? {
               ".05": [100, -10],
+              2.32: [-70, 48],
               2.17: [-70, 48],
               3.78: [92, 53],
+              3.46: [-36, 86],
               3.4: [-36, 86],
-              3.45: [-72, -48],
+              4.2: [-72, -48],
+              3.49: [-72, -48],
               24.2: [-18, 44],
             }
           : {
@@ -331,7 +332,8 @@ function chart() {
         if (preferred) options.unshift(preferred);
       } else if (V2) {
         const offsets = {
-          3.45: [-5, -45],
+          4.2: [-5, -45],
+          3.49: [-5, -45],
           3.4: [-10, 30],
           3.78: [26, 5],
           2.17: [-16, 26],
@@ -447,9 +449,11 @@ function expand() {
   pop("Pass rate vs. cost", '<div class="chart"></div>', true);
   chart();
 }
-const runNames = ["Claude Opus 5.5", "Claude Opus 5.6", "GPT-6.3 Astra"];
-const runModel = (k) => runNames[Math.floor(k / 2)],
-  level = (k) => (k % 2 ? "xhigh" : "Medium");
+const runNames = unique(configs.map((c) => c.model));
+const indices = configs.map((_, i) => i);
+const runModel = (k) => configs[k].model,
+  level = (k) =>
+    ({ medium: "Medium", high: "High", xhigh: "xhigh" })[configs[k].effort];
 const filter = (key, label, items) =>
   `<label class="control"><span>${label}</span>${I.ChevronDown}<select aria-label="${label}" onchange="${key}=this.value;this.previousElementSibling.previousElementSibling.textContent=this.value||'${label}';num=0;show()"><option value="">${label}</option>${items.map((t) => "<option>" + t + "</option>").join("")}</select></label>`;
 function explore() {
@@ -459,11 +463,11 @@ function explore() {
     return;
   }
   $("#content").innerHTML =
-    `<p class="desc">${page === "tasks" ? "Search task descriptions, repositories and instance IDs. Select a row to inspect the task." : "December 23–25, 2026 · mini-swe-agent 2.4.6 · Select a run for its tool trajectory. Scores come from a separate evaluation from the overview figure."}</p>
+    `<p class="desc">${page === "tasks" ? "Search task descriptions, repositories and instance IDs. Select a row to inspect the task." : "V2.0.1 · 9 configurations · 3 rounds each · mini-swe-agent 2.4.6. Select a run to inspect its trajectory and model patch."}</p>
  <div class="filters"><label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>
  ${filter("lang", "All languages", unique(list.map((t) => t.lang)).sort())}
- ${page === "runs" ? filter("model", "All models", runNames) + filter("effort", "All efforts", ["Medium", "xhigh"]) + filter("round", "All rounds", [1, 2, 3, 4]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
- <button onclick="location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div>${page === "runs" ? '<div class="switch"><button class="activeView" onclick="viewRuns(false)">' + I.Table2 + ' Trials</button><button onclick="viewRuns(true)">' + I.Grid2x2 + " Heatmap</button></div>" : ""}<div id="results"></div>`;
+ ${page === "runs" ? filter("model", "All models", runNames) + filter("effort", "All efforts", ["Medium", "High", "xhigh"]) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
+ <button onclick="location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div>${page === "runs" ? '<div class="switch"><button class="activeView" onclick="viewRuns(false)">' + I.Table2 + ' Trials</button><button onclick="viewRuns(true)">' + I.Grid2x2 + " Heatmap</button></div>" : ""}<div id="configSummary"></div><div id="results"></div>`;
   show();
 }
 function viewRuns(useHeat) {
@@ -480,7 +484,7 @@ function viewRuns(useHeat) {
   show();
 }
 function matrix() {
-  const ks = [0, 1, 2, 3, 4, 5].filter(
+  const ks = indices.filter(
     (k) =>
       (!model || model === runModel(k)) && (!effort || level(k) === effort),
   );
@@ -492,7 +496,7 @@ function matrix() {
     return `<td><button title="${esc(t.id)} · ${runModel(k)} · ${level(k)}" style="background:${shade(f)};color:${f > 0.6 ? "white" : "#162644"}" onclick="detail(${t.row},${k},${round || 0})">${n} / ${runs.length}</button></td>`;
   };
   $("#results").innerHTML =
-    `<div class="sub"><b>${filtered.length} tasks · Passes / runs</b><small>Darker blue means higher pass rate · Round 4 covers xhigh only</small></div><div class="scroll card matrix"><table><thead><tr><th>Task</th>${ks.map((k) => "<th>" + runModel(k) + "<small>" + level(k) + "</small></th>").join("")}</tr></thead><tbody>${filtered.map((t) => '<tr><td><button onclick="detail(' + t.row + ',-1,0)">' + esc(t.id) + "</button></td>" + ks.map((k) => cell(t, k)).join("") + "</tr>").join("")}</tbody></table>${filtered.length ? "" : '<p class="empty">No matching tasks.</p>'}</div>`;
+    `<div class="sub"><b>${filtered.length} tasks · Passes / runs</b><small>Darker blue means higher pass rate</small></div><div class="scroll card matrix"><table><thead><tr><th>Task</th>${ks.map((k) => "<th>" + runModel(k) + "<small>" + level(k) + "</small></th>").join("")}</tr></thead><tbody>${filtered.map((t) => '<tr><td><button onclick="detail(' + t.row + ',-1,0)">' + esc(t.id) + "</button></td>" + ks.map((k) => cell(t, k)).join("") + "</tr>").join("")}</tbody></table>${filtered.length ? "" : '<p class="empty">No matching tasks.</p>'}</div>`;
 }
 function show() {
   let runs = page === "runs";
@@ -501,6 +505,14 @@ function show() {
       (!lang || t.lang === lang) &&
       (!q || (t.id + " " + t.repo + " " + t.text).toLowerCase().includes(q)),
   );
+  if (runs) {
+    const cfg = configs.find(
+      (c, k) => runModel(k) === model && level(k) === effort,
+    );
+    $("#configSummary").innerHTML = cfg
+      ? `<div class="configSummary"><b>All 240 runs</b><span>Pass@3 · ${cfg.pass_at_3_pct}%</span><span>Passed all 3 · ${cfg.pass_all_3_pct}%</span><span>Avg. steps · ${cfg.avg_steps}</span><span>Ideal cache · $${cfg.ideal_cost_usd.toFixed(2)}</span><span>Actual cache · $${cfg.actual_cost_usd.toFixed(2)}</span></div>`
+      : "";
+  }
   if (runs && heat) return matrix();
   if (runs)
     filtered = filtered.flatMap((t) =>
@@ -518,7 +530,7 @@ function show() {
     total = filtered.length,
     passed = runs ? filtered.filter((t) => t.r[2]).length : 0;
   $("#results").innerHTML =
-    `<div class="sub"><b>${total.toLocaleString()} ${runs ? "runs" : "tasks"}${runs && total ? " · " + passed + " passed (" + ((100 * passed) / total).toFixed(2) + "%)" : ""}</b>${runs ? "<small>Round 4 covers xhigh only</small>" : ""}</div><div class="card scroll"><table><thead><tr>${(runs ? ["Task", "Model", "Effort", "Round", "Model calls", "Time", "Result", "Trajectory"] : ["Repository / Task", "Language", "Files changed", "Description"]).map((h) => "<th>" + h + "</th>").join("")}</tr></thead><tbody>${filtered
+    `<div class="sub"><b>${total.toLocaleString()} ${runs ? "runs" : "tasks"}${runs && total ? " · " + passed + " passed (" + ((100 * passed) / total).toFixed(2) + "%)" : ""}</b>${runs ? "<small>Reference patches passed all 2,160 evaluations</small>" : ""}</div><div class="card scroll"><table><thead><tr>${(runs ? ["Task", "Model", "Effort", "Round", "Model calls", "Observed time", "Result", "Trajectory"] : ["Repository / Task", "Language", "Files changed", "Description"]).map((h) => "<th>" + h + "</th>").join("")}</tr></thead><tbody>${filtered
       .slice(start, start + 15)
       .map((t) => {
         let id = esc(t.id),
@@ -526,7 +538,7 @@ function show() {
         return (
           `<tr class="click" onclick="detail(${t.row},${r ? r[0] : -1},${r ? r[1] : 0})"><td><button>${esc(t.repo)}</button><small>${id}</small></td>` +
           (runs
-            ? `<td>${runModel(r[0])}</td><td>${level(r[0])}</td><td>${r[1]}</td><td>${r[4]}</td><td>${Math.round(r[3])}s</td><td>${badge(r[2])}</td><td class="actionText">View steps →</td>`
+            ? `<td>${runModel(r[0])}</td><td>${level(r[0])}</td><td>${r[1]}</td><td>${r[4]}</td><td>${r[3] === null ? "—" : Math.round(r[3]) + "s"}</td><td>${badge(r[2])}</td><td class="actionText">View steps →</td>`
             : `<td>${t.lang}</td><td>${t.files}</td><td><div class="clip">${esc(t.text.slice(0, 240))}</div></td>`) +
           "</tr>"
         );
@@ -551,16 +563,14 @@ function detail(i, k, n) {
     esc(t.repo),
     `<small>${esc(t.id)} · ${t.lang} · ${t.files} files</small><p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} &nbsp; ${link(hf + "/viewer/" + v + "/test?row=" + i, "Dataset row")}</p>` +
       (run
-        ? `<p>${badge(run[2])} ${runModel(k)} · ${level(k)} · Round ${n} · ${run[4]} model calls · ${run[3]}s ${run[5] ? "· Regraded" : ""}</p><section id="trajectory"></section>`
+        ? `<p>${badge(run[2])} ${runModel(k)} · ${level(k)} · Round ${n} · ${run[4]} model calls ${run[3] === null ? "" : "· " + run[3] + "s observed"}</p><details class="patch" ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details><section id="trajectory"></section>`
         : "") +
       (V2
-        ? `<h4>Run outcomes · Select a round to view its trajectory</h4><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th></tr></thead><tbody>${[
-            0, 1, 2, 3, 4, 5,
-          ]
+        ? `<h4>Run outcomes · Select a round to view its trajectory</h4><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th></tr></thead><tbody>${indices
             .map(
               (j) =>
                 `<tr class="${j === k ? "selectedRun" : ""}"><td>${runModel(j)}</td><td>${level(j)}</td>${[
-                  1, 2, 3, 4,
+                  1, 2, 3,
                 ]
                   .map((b) => {
                     let r = t.runs.find((a) => a[0] === j && a[1] === b);
@@ -582,8 +592,9 @@ function detail(i, k, n) {
 }
 function configKey(i, e) {
   if (!V2) return -1;
-  const j = runNames.indexOf(models[v][i][0]);
-  return j < 0 ? -1 : j * 2 + Number(e === "xhigh");
+  return indices.findIndex(
+    (k) => runModel(k) === models.v2[i][0] && level(k) === e,
+  );
 }
 function openConfig(i, e) {
   tip.hidden = true;
@@ -595,7 +606,7 @@ function openConfig(i, e) {
   const [name, img] = models[v][i];
   pop(
     logo(img) + " " + name,
-    `<p>${V2 ? "This model is included in the reference figure. Its individual trajectories are not included in the December run archive." : "The V1 paper reports aggregate results. Individual trajectories are only available for selected V2 models."}</p>
+    `<p>${V2 ? "No matching configuration." : "The V1 paper reports aggregate results. Individual trajectories are available for all V2 configurations."}</p>
   <div class="scroll"><table><thead><tr><th>${V2 ? "Effort" : "Agent"}</th><th>Pass rate</th><th>Cost / task</th></tr></thead><tbody>${scores[
     v
   ]
@@ -605,7 +616,7 @@ function openConfig(i, e) {
         `<tr class="${level === e ? "selectedRun" : ""}"><td>${level}</td><td>${p}%</td><td>$${c.toFixed(2)}</td></tr>`,
     )
     .join("")}</tbody></table></div>
-  <p>${V2 ? link("reference.png", "Reference figure") : link(paper, "Read paper")} &nbsp; <a href="#v2/runs">Browse available trajectories →</a></p>`,
+  <p>${V2 ? link("reference.png?v=201", "Reference figure") : link(paper, "Read paper")} &nbsp; <a href="#v2/runs">Browse available trajectories →</a></p>`,
   );
 }
 async function copyText(button, value) {
@@ -622,16 +633,70 @@ async function copyText(button, value) {
 function copyRun(button, i, k, n) {
   copyText(button, new URL(`#v2/runs/${k}/${i}/${n}`, location.href).href);
 }
+async function loadPatch(section, i, k, n) {
+  const panel = section.querySelector("div");
+  if (panel.childNodes.length) return;
+  panel.textContent = "Loading patch…";
+  try {
+    const res = await fetch("patches/" + i + ".bin?v=201");
+    if (!res.ok) throw Error(res.status);
+    const data = await new Response(
+      res.body.pipeThrough(new DecompressionStream("gzip")),
+    ).json();
+    const patch = data[k + "-" + n];
+    if (!patch) {
+      panel.textContent = "No changes submitted.";
+      return;
+    }
+    const files = patch.split(/^(?=diff --git )/m);
+    const pick = document.createElement("select"),
+      pre = document.createElement("pre");
+    pick.setAttribute("aria-label", "Changed file");
+    files.forEach((body, j) =>
+      pick.add(
+        new Option(
+          body.split("\n", 1)[0].split(" b/").pop().slice(0, 200) || "Patch",
+          j,
+        ),
+      ),
+    );
+    function render() {
+      const body = files[pick.selectedIndex];
+      if (body.length > 200000) pre.textContent = body;
+      else
+        pre.innerHTML = body
+          .split("\n")
+          .map(
+            (line) =>
+              `<span class="${line.startsWith("+") ? "added" : line.startsWith("-") ? "removed" : line.startsWith("@@") ? "hunk" : ""}">${esc(line)}</span>`,
+          )
+          .join("\n");
+      pre.scrollTop = pre.scrollLeft = 0;
+    }
+    pick.onchange = render;
+    panel.replaceChildren(pick, pre);
+    render();
+  } catch {
+    panel.innerHTML = "<p>Could not open the patch. <button>Retry</button></p>";
+    panel.querySelector("button").onclick = () => {
+      panel.replaceChildren();
+      loadPatch(section, i, k, n);
+    };
+  }
+}
+
 async function trajectory(i, k, n) {
   const panel = $("#trajectory");
   panel.innerHTML = "<p>Loading trajectory…</p>";
   try {
-    const response = await fetch("traces/" + i + ".json");
+    const response = await fetch("traces/" + i + ".json?v=201");
     if (!response.ok) throw Error(response.status);
-    const [status, steps] = (await response.json())[k + "-" + n];
+    const [status, steps, inputs, outputs] = (await response.json())[
+      k + "-" + n
+    ];
     if (!panel.isConnected) return;
     panel.innerHTML = `<div class="traceHead"><h4>Tool trajectory · ${steps.length} steps</h4><button onclick="copyRun(this,${i},${k},${n})">Copy link</button></div>
-    <small>Agent status · ${esc(status)}. Each row summarizes one tool action. Commands, raw output and private paths are omitted.</small>
+    <small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><small> Each row summarizes one tool action. Commands, raw output and private paths are omitted.</small>
     <div class="filters"><label class="search">${I.Search}<input type="search" placeholder="Find a tool or file" aria-label="Search trajectory"></label><label><input type="checkbox"> Nonzero exits</label></div>
     <div class="traceList" tabindex="0"></div>`;
     const field = panel.querySelector("[type=search]"),
@@ -680,7 +745,7 @@ const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
 }`;
 function about() {
   $("#content").innerHTML =
-    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2 scores are rounded values from the ${link("reference.png", "V2.0.1 figure")}, averaged over three runs. The original figure includes standard deviation bars.</p><h3>Run data</h3><p>The December 23–25, 2026 evaluation includes 1,680 runs on 80 V2 tasks using mini-swe-agent 2.4.6. Medium has three rounds and xhigh has four. Regraded results replace the original verdicts. Reference patch failures count in the denominator. The V2 task heatmap uses these same runs. The overview scatterplot uses a different results snapshot, so its pass rates may differ.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
+    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. The ${link("reference.png?v=201", "reference figure")} uses ideal cache pricing. Toggle the chart to see costs under observed cache usage. Both use standard API rates across all 240 runs per configuration.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
 }
 const blues = [
   "#edf1f8",
