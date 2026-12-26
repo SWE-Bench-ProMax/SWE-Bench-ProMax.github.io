@@ -148,9 +148,21 @@ function route() {
   list = tasks[v];
   selected = models[v].map((_, i) => i);
   q = languageFilter = model = effort = round = result = "";
-  if (V2 && page === "runs" && indices.some(k => String(k) === config)) {
-    model = runModel(Number(config));
-    effort = level(Number(config));
+  const runIndex = configs.findIndex((c, k) => c.slug === config || String(k) === config);
+  if (V2 && page === "runs") {
+    if (runIndex >= 0) {
+      model = runModel(runIndex);
+      effort = level(runIndex);
+      if (config !== configs[runIndex].slug) {
+        const path = location.hash.split("/");
+        path[2] = configs[runIndex].slug;
+        history.replaceState(history.state, "", path.join("/"));
+      }
+    } else if (config) {
+      const [key, intensity] = config.split("_");
+      model = configs.find(c => modelSlug(c) === key)?.model || "";
+      effort = efforts.find(e => e.toLowerCase() === intensity) || "";
+    }
   }
   num = 0;
   dialog.close();
@@ -163,7 +175,7 @@ function route() {
     .join("");
   $("aside").innerHTML =
     link(paper, I.FileText + "Paper") +
-    link(hf + "/viewer/" + v, logo("huggingface-color") + "Dataset") +
+    link(page === "about" ? hf : hf + "/viewer/" + v, logo("huggingface-color") + "Dataset") +
     link(repoUrl, logo("github") + "<span>GitHub</span>");
   $("footer").innerHTML =
     "<b>SWE-Bench-ProMax</b>" +
@@ -172,8 +184,8 @@ function route() {
     link(hf, "Hugging Face") +
     link(repoUrl, "GitHub") +
     link("mailto:yuling.shi@sjtu.edu.cn", "Contact");
-  if (V2 && page === "runs" && model && /^\d+$/.test(task) && /^[123]$/.test(trial) && list[Number(task)]) {
-    runPage(Number(task), Number(config), Number(trial));
+  if (V2 && page === "runs" && runIndex >= 0 && /^\d+$/.test(task) && /^[123]$/.test(trial) && list[Number(task)]) {
+    runPage(Number(task), runIndex, Number(trial));
     scrollTo(0, 0);
     return;
   }
@@ -185,7 +197,7 @@ function route() {
     (overview
       ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p>${stats}<div class="downloads">${logo("huggingface-color")}${link(trajectoryDataset, "Download all V2 trajectories on Hugging Face")}</div></div></section>`
       : "") +
-    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
+    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${page === "about" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
       `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>`;
@@ -527,8 +539,68 @@ const indices = configs.map((_, i) => i);
 const runModel = (k) => configs[k].model,
   level = (k) =>
     ({ medium: "Medium", high: "High", xhigh: "xhigh" })[configs[k].effort];
+const modelSlug = cfg => cfg.slug.slice(0, cfg.slug.lastIndexOf("_"));
+const runsLink = k => "#v2/runs/" + configs[k].slug;
+
+function syncRunURL() {
+  const cfg = configs.find(c => c.model === model);
+  const key = (cfg ? modelSlug(cfg) : "all") + (effort ? "_" + effort.toLowerCase() : "");
+  const hash = "#v2/runs" + (cfg || effort ? "/" + key : "");
+  if (location.hash !== hash) history.replaceState(null, "", hash);
+}
+
+function changeFilter(select, key) {
+  if (key === "model" && model && effort &&
+      !indices.some(k => runModel(k) === model && level(k) === effort)) {
+    effort = "";
+    const control = $('[aria-label="All efforts"]');
+    control.value = "";
+    control.parentElement.querySelector("span").textContent = control.options[0].text;
+  }
+  select.parentElement.querySelector("span").textContent = select.selectedOptions[0].text;
+  if (page === "runs") syncRunURL();
+  num = 0;
+  show();
+}
+
+function modelReport(k) {
+  const cfg = configs[k];
+  const [, icon] = models.v2.find(([name]) => name === cfg.model);
+  const rounds = cfg.runs.length;
+  const counts = Array(rounds + 1).fill(0);
+  let total = 0;
+  for (const task of list) {
+    const trials = task.runs.filter(r => r[0] === k);
+    total += trials.length;
+    counts[trials.filter(r => r[2]).length]++;
+  }
+  const bars = counts.map((count, wins) =>
+    `<div class="distRow"><span>${wins} ${wins === 1 ? "pass" : "passes"}</span>
+      <span class="distTrack"><i style="width:${100 * count / list.length}%"></i></span>
+      <b>${count}</b></div>`).join("");
+  return `<section class="card modelReport">
+    <div class="modelScore">
+      <h3>${logo(icon)}${cfg.model} <span class="effort">${level(k)}</span></h3>
+      <div class="scoreValue"><b>${cfg.mean_pct.toFixed(2)}%</b><span>± ${cfg.sd_pct.toFixed(2)} SD</span></div>
+      <div class="scoreCaption">Mean pass rate · ${rounds} rounds · ${total} runs</div>
+      <div class="scoreMeta"><span>Avg. steps <b>${cfg.avg_steps.toFixed(1)}</b></span><span>Cost / task <b>$${cfg.ideal_cost_usd.toFixed(2)}</b></span></div>
+    </div>
+    <div class="distribution"><h4>Passes per task <span>${list.length} tasks</span></h4>${bars}</div>
+  </section>`;
+}
+
+function updateReport() {
+  const panel = $("#configSummary");
+  const selection = model + "/" + effort;
+  if (panel.dataset.selection === selection) return;
+  panel.dataset.selection = selection;
+  const matches = indices.filter(k => runModel(k) === model && (!effort || level(k) === effort));
+  document.title = model ? [model, effort, "Runs", "ProMax"].filter(Boolean).join(" · ") : "Runs · ProMax";
+  panel.innerHTML = matches.map(modelReport).join("");
+}
+
 const filter = (key, label, items, value = "") =>
-  `<label class="control"><span>${value || label}</span>${I.ChevronDown}<select aria-label="${label}" onchange="${key}=this.value;this.previousElementSibling.previousElementSibling.textContent=this.value||'${label}';num=0;show()"><option value="">${label}</option>${items.map((t) => (value === t ? "<option selected>" : "<option>") + t + "</option>").join("")}</select></label>`;
+  `<label class="control"><span>${value || label}</span>${I.ChevronDown}<select aria-label="${label}" onchange="${key}=this.value;changeFilter(this,'${key}')"><option value="">${label}</option>${items.map((t) => (value === t ? "<option selected>" : "<option>") + t + "</option>").join("")}</select></label>`;
 function explore() {
   if (!V2 && page === "runs") {
     $("#content").innerHTML =
@@ -536,11 +608,11 @@ function explore() {
     return;
   }
   $("#content").innerHTML =
-    `<p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `V2.0.1 · ${configs.length} configurations · 3 rounds each · mini-swe-agent 2.4.6. Expand a task and select a run to see the result and model patch.`}</p>
+    `<div id="configSummary"></div><p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `Expand a task to compare rounds and inspect model patches.`}</p>
  <div class="filters">${!V2 || page === "runs" ? `<label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>` : ""}
  ${filter("languageFilter", "All languages", unique(list.map((t) => t.lang)).sort())}
  ${page === "runs" ? filter("model", "All models", runNames, model) + filter("effort", "All efforts", efforts, effort) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
- <button onclick="history.replaceState(null,'');location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div><div id="configSummary"></div><div id="results"></div>`;
+ <button onclick="history.replaceState(null,'');location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div><div id="results"></div>`;
   show();
 }
 function sortList(key) {
@@ -578,12 +650,7 @@ function show() {
         !indices.some(k => runModel(k) === model && level(k) === option.value));
     }
     choices.parentElement.classList.toggle("unavailable", choices.selectedOptions[0].classList.contains("unavailable"));
-    const cfg = configs.find(
-      (c, k) => runModel(k) === model && level(k) === effort,
-    );
-    $("#configSummary").innerHTML = cfg
-      ? `<div class="configSummary"><b>All 240 runs</b><span>Pass@3 · ${cfg.pass_at_3_pct}%</span><span>Passed all 3 · ${cfg.pass_all_3_pct}%</span><span>Avg. steps · ${cfg.avg_steps}</span><span>Cost / task · $${cfg.ideal_cost_usd.toFixed(2)}</span></div>`
-      : "";
+    updateReport();
   }
 
   if (runs)
@@ -631,7 +698,7 @@ function show() {
 }
 function runGroup(t, runs) {
   return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span></summary>${runs.map(([k,n,p,time,calls]) =>
-    `<a class="trial" href="#v2/runs/${k}/${t.row}/${n}"><b>${runModel(k)} · ${level(k)}</b><span>Round ${n}</span><span>${calls} calls · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
+    `<a class="trial" href="${runsLink(k)}/${t.row}/${n}"><span class="trialModel"><b>${runModel(k)}</b><span class="effort">${level(k)}</span></span><span>Round ${n}</span><span>${calls} calls · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
 }
 function badge(p) {
   return (
@@ -666,7 +733,7 @@ function outcomes(i, k = -1) {
                     return (
                       "<td>" +
                       (r
-                        ? `<a class="outcome" aria-label="${runModel(j)} ${level(j)} round ${b}, ${r[2] ? "passed" : "failed"}, view run details" href="#v2/runs/${j}/${i}/${b}">${badge(r[2])}</a>`
+                        ? `<a class="outcome" aria-label="${runModel(j)} ${level(j)} round ${b}, ${r[2] ? "passed" : "failed"}, view run details" href="${runsLink(j)}/${i}/${b}">${badge(r[2])}</a>`
                         : "—") +
                       "</td>"
                     );
@@ -683,11 +750,11 @@ function runPage(i, k, n) {
   const from = history.state?.from;
   document.title = t.id + " · " + name + " · ProMax";
   main.innerHTML = `<div class="runPage">
-    <div class="sectionHead"><a href="${from === 'tasks' ? '#v2/tasks' : '#v2/runs/'+k}" id="returnList">← ${from === 'tasks' ? 'Task explorer' : 'Runs'}</a>
+    <div class="sectionHead"><a href="${from === 'tasks' ? '#v2/tasks' : runsLink(k)}" id="returnList">← ${from === 'tasks' ? 'Task explorer' : 'Runs'}</a>
     <button onclick="copyText(this,location.origin+location.pathname+location.hash)">Copy link</button></div>
     <h1>${esc(t.repo)} <span>${badge(run[2])}</span></h1>
     <small>${esc(t.id)} · ${t.lang}</small>
-    <div class="runMeta"><b>${name}</b><span>${run[4]} model calls${run[3] === null ? "" : " · " + run[3] + "s observed"}</span></div>
+    <div class="runMeta"><b>${runModel(k)} <span class="effort">${level(k)}</span></b><span>Round ${n}</span><span>${run[4]} model calls${run[3] === null ? "" : " · " + run[3] + "s observed"}</span></div>
     <div class="runContext">
       <details><summary>Task description</summary><div class="description">${esc(t.text)}</div>
       <p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} · ${link(hf + "/viewer/v2/test?row=" + i, "Dataset row")}</p></details>
@@ -713,7 +780,7 @@ function openConfig(i, e) {
   tip.hidden = true;
   const k = configKey(i, e);
   if (k >= 0) {
-    location.hash = "v2/runs/" + k;
+    location.hash = runsLink(k);
     return;
   }
   const [name, img] = models[v][i];
@@ -805,8 +872,26 @@ const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
       url={https://arxiv.org/abs/2608.09802},
 }`;
 function about() {
+  const example = tasks.v2.find(t => t.id === "cli__cli-c_0c2eea6");
   $("#content").innerHTML =
-    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. Select a point or its label to explore results for that configuration.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. Costs and average steps use all 240 runs per configuration. Costs use standard API rates.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction. ${link(trajectoryDataset, "Download the full V2 trajectory dataset")} for offline analysis.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p><section id="citation"><div class="sectionHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section></section>`;
+    `<section class="card prose">
+    <h3>Large-scale code refactoring</h3>
+    <p>SWE-Bench-ProMax tests whether coding agents can make coordinated changes across a real codebase. The tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p>
+    <section class="example">
+      <h4>${logo("github")} GitHub CLI · Building request URLs</h4>
+      <p>What happens when a branch name contains a slash or a hash sign? To delete <code>owner/branch#123</code>, the CLI must encode the entire reference as one URL component. Otherwise the server can interpret part of the name as a path or a fragment.</p>
+      <div class="pathExample"><code>heads/owner/branch#123</code> → <code>heads%2Fowner%2Fbranch%23123</code></div>
+      <p>The task asks the agent to build a shared <code>safeurl</code> package and update how commands construct URLs for branches, tags and workflow files. The reference patch changes ${example.files} files, excluding tests.</p>
+      <div class="exampleLinks">${link("https://github.com/cli/cli/commit/0c2eea6338a2323cfff000160b9b5a56a38d2a06", "Original commit · 0c2eea6")} ${link(hf + "/viewer/v2/test?row=" + example.row, "V2 task")}</div>
+    </section>
+    <h3>Benchmark versions</h3>
+    <p><a href="#v1/tasks">V1</a> includes 170 tasks, mostly from 2025. <a href="#v2/tasks">V2</a> adds 80 tasks from 2026, each with changes across at least 10 files.</p>
+    <h3>Reading the leaderboard</h3>
+    <p>Higher points have better pass rates. Points farther left cost less per task. The solid line marks the Pareto frontier, and the shifted log scale makes small cost differences easier to see. Select a point to explore its results.</p>
+    <h3>Run data</h3>
+    <p>For V2.0.1, each model configuration runs all 80 tasks three times with mini-swe-agent 2.4.6. The pass rate is the mean of the three rounds. The distribution shows how many tasks passed zero, one, two or three times.</p>
+    <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p>
+    <section id="citation"><div class="sectionHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section></section>`;
 }
 onhashchange = route;
 route();
