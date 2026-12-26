@@ -626,7 +626,7 @@ function explore() {
     `<div id="configSummary"></div><p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `Expand a task to compare rounds and inspect model patches.`}</p>
  <div class="filters">${!V2 || page === "runs" ? `<label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>` : ""}
  ${filter("languageFilter", "All languages", unique(list.map((t) => t.lang)).sort())}
- ${page === "runs" ? filter("model", "All models", runNames, model) + filter("effort", "All efforts", efforts, effort) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
+ ${page === "runs" ? filter("model", "All models", runNames, model) + filter("effort", "All efforts", efforts, effort) + filter("round", "All rounds", ["Round 1", "Round 2", "Round 3"]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
  <button onclick="history.replaceState(null,'');location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div><div id="results"></div>`;
   show();
 }
@@ -675,13 +675,13 @@ function show() {
           ([k, n, p]) =>
             (!model || model === runModel(k)) &&
             (!effort || level(k) === effort) &&
-            (!round || n == round) &&
+            (!round || "Round " + n === round) &&
             (!result || (p ? "Passed" : "Failed") === result),
         )
         .map((r) => ({ ...t, r })),
     );
   if (listSort) {
-    const value = t => runs ? t.r[listSort === "Model calls" ? 4 : 3] : t.files;
+    const value = t => runs ? t.r[listSort === "Steps" ? 4 : 3] : t.files;
     filtered.sort((a, b) => {
       const x = value(a), y = value(b);
       if (x == null || y == null) return Number(x == null) - Number(y == null);
@@ -703,7 +703,7 @@ function show() {
     ? `${total} tasks · ${count.toLocaleString()} runs`
     : `${total} tasks`;
   const body = runs
-    ? `<div class="runSort">Sort by <button onclick="listSort='';num=0;show()">Task</button>${["Model calls", "Observed time"].map(key => `<button onclick="sortList('${key}')">${key}${listSort !== key ? I.ArrowUpDown : listDir === 1 ? I.ArrowUp : I.ArrowDown}</button>`).join("")}</div>` +
+    ? `<div class="runSort">Sort by <button onclick="listSort='';num=0;show()">Task</button>${["Steps", "Duration"].map(key => `<button onclick="sortList('${key}')">${key}${listSort !== key ? I.ArrowUpDown : listDir === 1 ? I.ArrowUp : I.ArrowDown}</button>`).join("")}</div>` +
       slice.map(t => runGroup(t, groups.get(t.row))).join("")
     : `<div class="card scroll"><table><thead><tr>${["Repository / Task", "Language", "Files changed", "Description"].map(listHeading).join("")}</tr></thead><tbody>${slice.map(t =>
       `<tr class="click" onclick="detail(${t.row})"><td><button>${esc(t.repo)}</button><small>${esc(t.id)}</small></td><td>${t.lang}</td><td>${t.files}</td><td><div class="clip">${esc(t.text.slice(0, 240))}</div></td></tr>`).join("")}</tbody></table></div>`;
@@ -713,8 +713,8 @@ function show() {
 }
 function runGroup(t, runs) {
   const passes = runs.filter(([, , passed]) => passed).length;
-  return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span class="passCount" title="Passed runs / total runs">${passes}/${runs.length}</span></summary>${runs.map(([k,n,p,time,calls]) =>
-    `<a class="trial" href="${runsLink(k)}/${t.row}/${n}"><span class="trialModel"><b>${runModel(k)}</b><span class="effort">${level(k)}</span></span><span>Round ${n}</span><span>${calls} calls · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
+  return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span class="passCount" title="Passed runs / total runs">${passes}/${runs.length} passed</span></summary>${runs.map(([k,n,p,time,calls]) =>
+    `<a class="trial" href="${runsLink(k)}/${t.row}/${n}"><span class="trialModel"><b>${runModel(k)}</b><span class="effort">${level(k)}</span></span><span>Round ${n}</span><span>${calls} steps · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
 }
 function badge(p) {
   return (
@@ -770,7 +770,7 @@ function runPage(i, k, n) {
     <button onclick="copyText(this,location.origin+location.pathname+location.hash)">Copy link</button></div>
     <h1>${esc(t.repo)} <span>${badge(run[2])}</span></h1>
     <small>${esc(t.id)} · ${t.lang}</small>
-    <div class="runMeta"><b>${runModel(k)} <span class="effort">${level(k)}</span></b><span>Round ${n}</span><span>${run[4]} model calls${run[3] === null ? "" : " · " + run[3] + "s observed"}</span></div>
+    <div class="runMeta"><b>${runModel(k)} <span class="effort">${level(k)}</span></b><span>Round ${n}</span><span>${run[4]} steps${run[3] === null ? "" : " · " + run[3] + "s"}</span></div>
     <div class="runContext">
       <details><summary>Task description</summary><div class="description">${esc(t.text)}</div>
       <p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} · ${link(hf + "/viewer/v2/test?row=" + i, "Dataset row")}</p></details>
@@ -902,16 +902,16 @@ function about() {
     <p>Real refactoring requests rarely enumerate every internal type or helper name. Rather than turning prompts into artificial checklists, we intentionally omit symbols that can be inferred directly from the task description or existing repository conventions (${link("https://hamel.dev/blog/posts/benchmarks/", "related discussion")}).</p>
     <section class="example">
       <h4>Inferring from the task description · <code>MutableSafeURL</code></h4>
-      <p>In <code>cli__cli-c_0c2eea6</code> (${cliTask.files} changed files), the prompt asks for a <code>SafeURL</code> interface with <em>mutable and immutable implementations</em>. Even though <code>MutableSafeURL</code> does not exist in <code>base_commit</code>, <b>27 / 27 runs across all 6 model families</b> independently defined both <code>MutableSafeURL</code> and <code>ImmutableSafeURL</code>.</p>
+      <p>In <code>cli__cli-c_0c2eea6</code> (${cliTask.files} changed files), the prompt asks for a <code>SafeURL</code> interface with <em>mutable and immutable implementations</em>. Even though <code>MutableSafeURL</code> does not exist in <code>base_commit</code>, <b>27 / 27 runs (9 configs × 3 rounds, all 6 model families)</b> independently defined both <code>MutableSafeURL</code> and <code>ImmutableSafeURL</code>.</p>
       <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${cliIdx}/1">Inspect run</a> ${link(hf + "/viewer/v2/test?row=" + cliTask.row, "V2 task")}</div>
     </section>
     <section class="example">
       <h4>Inferring from repository conventions · <code>RootlyTaskData</code></h4>
-      <p>In <code>apache__devlake-8877</code> (${devTask.files} changed files), existing plugins in <code>base_commit</code> follow a consistent pattern: ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/github/tasks/task_data.go", "GithubTaskData")}, ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/gitlab/tasks/task_data.go", "GitlabTaskData")} and ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/jira/tasks/task_data.go", "JiraTaskData")}. When adding a new Rootly plugin, <b>27 / 27 runs across all 6 model families</b> inferred <code>RootlyTaskData</code> directly from sibling plugins, and 4 model families passed the full end-to-end plugin suite.</p>
+      <p>In <code>apache__devlake-8877</code> (${devTask.files} changed files), existing plugins in <code>base_commit</code> follow a consistent pattern: ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/github/tasks/task_data.go", "GithubTaskData")}, ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/gitlab/tasks/task_data.go", "GitlabTaskData")} and ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/jira/tasks/task_data.go", "JiraTaskData")}. When adding a new Rootly plugin, <b>27 / 27 runs (9 configs × 3 rounds, all 6 model families)</b> inferred <code>RootlyTaskData</code> directly from sibling plugins, and 4 model families passed the full end-to-end plugin suite.</p>
       <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${devIdx}/2">Inspect run</a> ${link(hf + "/viewer/v2/test?row=" + devTask.row, "V2 task")}</div>
     </section>
     <h3>Evaluation and data</h3>
-    <p>For V2.0.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (100% Golden Patch pass rate across 2,160 evaluations; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
+    <p>For V2.0.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (100% reference patch pass rate across 2,160 runs; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
     <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation guide")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact")}</p>
     <h3>Submit to the leaderboard</h3>
     <p>Community submissions are very welcome! Whether you evaluated a new model with a standard scaffold or built a new agent, method, or model for large-scale code refactoring, feel free to open a ${link(repoUrl + "/issues", "GitHub issue / PR")} or ${link("mailto:yuling.shi@sjtu.edu.cn", "email us")} with your predictions and trajectories to be listed.</p>
