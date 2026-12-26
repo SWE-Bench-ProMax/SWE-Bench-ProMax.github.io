@@ -66,16 +66,17 @@ const scores = {
     rows.map(([c, p], i) => [i, ["Mini-SWE-Agent", "OpenHands"][j], c, p]),
   ),
 };
-let heat = false,
+let listSort = "",
+  listDir = 1,
   v,
   page,
   V2,
   list,
   selected,
   sort = 3,
-  dir = -1,
+  rankDir = -1,
   q = "",
-  lang = "",
+  languageFilter = "",
   model = "",
   effort = "",
   round = "",
@@ -90,14 +91,14 @@ const tabs = {
   about: "About",
 };
 function route() {
-  let [a, b, config, task, trial] = location.hash.slice(1).split("/");
+  let [a, b, config] = location.hash.slice(1).split("/");
   v = a === "v1" ? a : "v2";
   V2 = v === "v2";
   page = Object.hasOwn(tabs, b) ? b : "overview";
-  heat = false;
+  listSort = "";
   list = tasks[v];
   selected = models[v].map((_, i) => i);
-  q = lang = model = effort = round = result = "";
+  q = languageFilter = model = effort = round = result = "";
   num = 0;
   dialog.close();
   tip.hidden = true;
@@ -125,26 +126,13 @@ function route() {
     (overview
       ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p><div class="stats">${stats}</div></div></section>`
       : "") +
-    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
+    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview && V2 ? `<label class="control price">${price === "ideal_cost_usd" ? "Ideal cache" : "Actual cache"}${I.ChevronDown}<select aria-label="Cache pricing" onchange="price=this.value;this.parentNode.firstChild.textContent=this.selectedOptions[0].text;compare()"><option value="ideal_cost_usd">Ideal cache</option><option value="actual_cost_usd" ${price === "actual_cost_usd" ? "selected" : ""}>Actual cache</option></select></label>` : ""}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3>${V2 ? `<label class="control price">${price === "ideal_cost_usd" ? "Ideal cache" : "Actual cache"}${I.ChevronDown}<select aria-label="Cache pricing" onchange="price=this.value;this.parentNode.firstChild.textContent=this.selectedOptions[0].text;compare()"><option value="ideal_cost_usd">Ideal cache</option><option value="actual_cost_usd" ${price === "actual_cost_usd" ? "selected" : ""}>Actual cache</option></select></label>` : ""}<div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div><button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button></div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · Mean of 3 rounds · Standard API pricing" + link("reference.png?v=201", "Reference figure") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking"></div>`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>`;
     compare();
   } else if (page === "about") about();
   else explore();
-  if (V2 && page === "runs" && /^[0-8]$/.test(config)) {
-    const k = Number(config);
-    for (const [label, value] of [
-      ["All models", runModel(k)],
-      ["All efforts", level(k)],
-    ]) {
-      const select = $('[aria-label="' + label + '"]');
-      select.value = value;
-      select.dispatchEvent(new Event("change"));
-    }
-    if (list[task]?.runs?.some((r) => r[0] === k && r[1] === Number(trial)))
-      detail(Number(task), k, Number(trial));
-  }
   scrollTo(0, 0);
   if (page === "about" && config === "citation")
     $("#citation").scrollIntoView();
@@ -154,14 +142,14 @@ function toggleMenu() {
   $("#choose").setAttribute("aria-expanded", !$("#menu").hidden);
 }
 document.addEventListener("click", (e) => {
-  if ($("#menu") && !$("#menu").hidden && !e.target.closest(".chooser"))
+  if ($("#menu") && !$("#menu").hidden && !(V2 ? e.composedPath().includes($(".chooser")) : e.target.closest(".chooser")))
     toggleMenu();
 });
 onkeydown = (e) => {
   if (e.key === "Escape" && $("#menu") && !$("#menu").hidden) toggleMenu();
 };
 function choose(i) {
-  if (i < 0) selected = models[v].map((_, j) => j);
+  if (i < 0) selected = V2 && selected.length === models[v].length ? [] : models[v].map((_, j) => j);
   else if (selected.includes(i)) selected = selected.filter((j) => j !== i);
   else selected.push(i);
   compare();
@@ -173,7 +161,7 @@ function compare() {
     models[v]
       .map(
         ([name, img], i) =>
-          `<label><input type="checkbox" onchange="choose(${i})" ${selected.includes(i) ? "checked" : ""} ${selected.length === 1 && selected[0] === i ? "disabled" : ""}>${logo(img)}${name}</label>`,
+          `<label><input type="checkbox" onchange="choose(${i})" ${selected.includes(i) ? "checked" : ""} ${!V2 && selected.length === 1 && selected[0] === i ? "disabled" : ""}>${logo(img)}${name}</label>`,
       )
       .join("");
   rows = scores[v]
@@ -192,15 +180,17 @@ function ranking() {
     "Explore",
   ];
   $("#ranking").innerHTML =
-    `<div class="sub"><h3>Model rankings</h3><small>Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, i) => (i === 4 ? "<th>Explore</th>" : `<th><button onclick="dir=sort===${i}?-dir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (dir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`)).join("")}</tr></thead><tbody>${[
+    `<div class="sub"><h3>Model rankings</h3><small>${V2 ? "Bar scale 0–50% · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, i) => (i === 4 ? "<th>Explore</th>" : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`)).join("")}</tr></thead><tbody>${[
       ...rows,
     ]
       .sort(
         (a, b) =>
-          dir *
+          rankDir *
           (sort > 1
             ? a[sort] - b[sort]
-            : (sort ? a[1] : models[v][a[0]][0]).localeCompare(
+            : sort === 1 && V2
+              ? efforts.indexOf(a[1]) - efforts.indexOf(b[1])
+              : (sort ? a[1] : models[v][a[0]][0]).localeCompare(
                 sort ? b[1] : models[v][b[0]][0],
               )),
       )
@@ -219,10 +209,7 @@ function chart() {
       R = w - 26,
       B = h - 53,
       T = 42;
-    let X = (c) =>
-      L +
-      ((R - L) * Math.log(1 + c / (V2 ? 0.8 : 0.1))) /
-        Math.log(1 + (V2 ? 26 : 5) / (V2 ? 0.8 : 0.1));
+    const X = (c) => L + (R - L) * (V2 ? c / 25 : Math.log1p(c / 0.1) / Math.log1p(50));
     let Y = (p) => B - ((B - T) * (p - (V2 ? 20 : 15))) / (V2 ? 20 : 30);
     let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="Inter,Arial,sans-serif" font-size="12" fill="#70757d"><rect width="100%" height="100%" fill="white"/>`;
     const line = (x, y, u, z, stroke = "#e6e7e8", dash = "4 4") =>
@@ -249,9 +236,7 @@ function chart() {
           y === (V2 ? 20 : 15) ? "none" : "4 4",
         ) + txt(L - 10, Y(y) + 4, y + "%", "end");
     for (let x of V2
-      ? small
-        ? [0, 0.5, 2, 5, 25]
-        : [0, 0.5, 1, 2, 5, 10, 25]
+      ? [0, 5, 10, 15, 20, 25]
       : small
         ? [0, 0.2, 1, 5]
         : [0, 0.1, 0.2, 0.5, 1, 2, 5])
@@ -343,6 +328,11 @@ function chart() {
       }
       for (let d = 60; d < h; d += 24)
         options.push([0, d], [0, -d], [-width * 0.7, d], [width * 0.7, d]);
+      // On the linear axis, several low-cost configurations cluster together.
+      if (V2)
+        for (let dx = width; dx < w; dx += width / 2)
+          for (let dy = 0; dy < h; dy += height + 4)
+            options.push([dx, dy], [dx, -dy]);
       for (let [dx, dy] of options) {
         let u = Math.min(w - width / 2 - 3, Math.max(L + width / 2, x + dx)),
           z = y + dy,
@@ -360,7 +350,7 @@ function chart() {
         if (Math.hypot(x - u, y - z) > (small ? 24 : 47))
           svg += line(x, y, u, z, "#bcc1c8", "none");
         svg +=
-          `<g stroke="white" stroke-width="4" paint-order="stroke" style="cursor:pointer" data-point="${pts.indexOf(t)}">` +
+          `<g stroke="white" stroke-width="4" paint-order="stroke" ${V2 ? "" : 'style="cursor:pointer"'} data-point="${pts.indexOf(t)}">` +
           txt(
             u,
             z + (small ? 4 : -3),
@@ -383,7 +373,7 @@ function chart() {
     }
     pts.forEach(({ x, y, f, color, name, e, c, p }, j) => {
       let title = name + " · " + e + " · " + p + "% · $" + c.toFixed(2);
-      svg += `<g tabindex="0" role="button" aria-label="${title}" data-point="${j}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="6.3" stroke-width="2.7" fill="${f ? color : "white"}" stroke="${f ? "white" : color}"/></g>`;
+      svg += `<g tabindex="0" role="${V2 ? "img" : "button"}" aria-label="${title}" data-point="${j}" ${V2 ? "" : 'style="cursor:pointer"'}><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="6.3" stroke-width="2.7" fill="${f ? color : "white"}" stroke="${f ? "white" : color}"/></g>`;
     });
     el.innerHTML = svg + "</svg>";
     el.querySelectorAll("[data-point]").forEach((g) => {
@@ -412,10 +402,12 @@ function chart() {
           ) + "px";
         tip.style.top = Math.max(5, r.top - 70) + "px";
       };
-      g.onclick = () => openConfig(t.i, t.e);
-      g.onkeydown = (e) => {
-        if (e.key === "Enter") g.onclick();
-      };
+      if (!V2) {
+        g.onclick = () => openConfig(t.i, t.e);
+        g.onkeydown = (e) => {
+          if (e.key === "Enter") g.onclick();
+        };
+      }
       g.onblur = g.onmouseleave = () => (tip.hidden = true);
     });
   });
@@ -426,12 +418,6 @@ onresize = () => {
 onscroll = () => (tip.hidden = true);
 dialog.onclose = () => {
   if (dialog.open) return;
-  if (/^#v2\/runs\/\d+\/\d+\/\d+$/.test(location.hash))
-    history.replaceState(
-      null,
-      "",
-      location.hash.split("/").slice(0, 3).join("/"),
-    );
   tip.hidden = true;
   document.body.append(tip);
   dialog.innerHTML = "";
@@ -449,6 +435,7 @@ function expand() {
   pop("Pass rate vs. cost", '<div class="chart"></div>', true);
   chart();
 }
+const efforts = ["Medium", "High", "xhigh"];
 const runNames = unique(configs.map((c) => c.model));
 const indices = configs.map((_, i) => i);
 const runModel = (k) => configs[k].model,
@@ -463,49 +450,48 @@ function explore() {
     return;
   }
   $("#content").innerHTML =
-    `<p class="desc">${page === "tasks" ? "Search task descriptions, repositories and instance IDs. Select a row to inspect the task." : "V2.0.1 · 9 configurations · 3 rounds each · mini-swe-agent 2.4.6. Select a run to inspect its trajectory and model patch."}</p>
- <div class="filters"><label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>
- ${filter("lang", "All languages", unique(list.map((t) => t.lang)).sort())}
- ${page === "runs" ? filter("model", "All models", runNames) + filter("effort", "All efforts", ["Medium", "High", "xhigh"]) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
- <button onclick="location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div>${page === "runs" ? '<div class="switch"><button class="activeView" onclick="viewRuns(false)">' + I.Table2 + ' Trials</button><button onclick="viewRuns(true)">' + I.Grid2x2 + " Heatmap</button></div>" : ""}<div id="configSummary"></div><div id="results"></div>`;
+    `<p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : "V2.0.1 · 9 configurations · 3 rounds each · mini-swe-agent 2.4.6. Select a run to inspect its trajectory and model patch."}</p>
+ <div class="filters">${!V2 || page === "runs" ? `<label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>` : ""}
+ ${filter("languageFilter", "All languages", unique(list.map((t) => t.lang)).sort())}
+ ${page === "runs" ? filter("model", "All models", runNames) + filter("effort", "All efforts", efforts) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
+ <button onclick="location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div><div id="configSummary"></div><div id="results"></div>`;
   show();
 }
-function viewRuns(useHeat) {
-  heat = useHeat;
+function sortList(key) {
+  listDir = listSort === key ? -listDir : 1;
+  listSort = key;
   num = 0;
-  result = "";
-  document
-    .querySelectorAll(".switch button")
-    .forEach((el, i) => el.classList.toggle("activeView", !!i === heat));
-  let out = $('[aria-label="All outcomes"]');
-  out.value = "";
-  out.parentElement.querySelector("span").textContent = "All outcomes";
-  out.parentElement.style.display = heat ? "none" : "";
   show();
 }
-function matrix() {
-  const ks = indices.filter(
-    (k) =>
-      (!model || model === runModel(k)) && (!effort || level(k) === effort),
-  );
-  let cell = (t, k) => {
-    const runs = t.runs.filter((r) => k === r[0] && (!round || round == r[1]));
-    if (!runs.length) return "<td>—</td>";
-    const n = runs.filter((r) => r[2]).length,
-      f = n / runs.length;
-    return `<td><button title="${esc(t.id)} · ${runModel(k)} · ${level(k)}" style="background:${shade(f)};color:${f > 0.6 ? "white" : "#162644"}" onclick="detail(${t.row},${k},${round || 0})">${n} / ${runs.length}</button></td>`;
-  };
-  $("#results").innerHTML =
-    `<div class="sub"><b>${filtered.length} tasks · Passes / runs</b><small>Darker blue means higher pass rate</small></div><div class="scroll card matrix"><table><thead><tr><th>Task</th>${ks.map((k) => "<th>" + runModel(k) + "<small>" + level(k) + "</small></th>").join("")}</tr></thead><tbody>${filtered.map((t) => '<tr><td><button onclick="detail(' + t.row + ',-1,0)">' + esc(t.id) + "</button></td>" + ks.map((k) => cell(t, k)).join("") + "</tr>").join("")}</tbody></table>${filtered.length ? "" : '<p class="empty">No matching tasks.</p>'}</div>`;
+function listHeading(key) {
+  if ((!V2 || key !== "Files changed") && !["Observed time", "Model calls"].includes(key))
+    return `<th>${key}</th>`;
+  const icon = listSort !== key ? I.ArrowUpDown : listDir === 1 ? I.ArrowUp : I.ArrowDown;
+  return `<th><button onclick="sortList('${key}')">${key}${icon}</button></th>`;
+}
+function jumpPage(input) {
+  if (!input.value || !input.checkValidity()) {
+    input.value = num + 1;
+    return;
+  }
+  num = input.valueAsNumber - 1;
+  show();
+  scrollTo(0, 0);
 }
 function show() {
   let runs = page === "runs";
   filtered = list.filter(
     (t) =>
-      (!lang || t.lang === lang) &&
+      (!languageFilter || t.lang === languageFilter) &&
       (!q || (t.id + " " + t.repo + " " + t.text).toLowerCase().includes(q)),
   );
   if (runs) {
+    const choices = $('[aria-label="All efforts"]');
+    for (const option of choices.options) {
+      option.classList.toggle("unavailable", !!model && !!option.value &&
+        !indices.some(k => runModel(k) === model && level(k) === option.value));
+    }
+    choices.parentElement.classList.toggle("unavailable", choices.selectedOptions[0].classList.contains("unavailable"));
     const cfg = configs.find(
       (c, k) => runModel(k) === model && level(k) === effort,
     );
@@ -513,7 +499,7 @@ function show() {
       ? `<div class="configSummary"><b>All 240 runs</b><span>Pass@3 · ${cfg.pass_at_3_pct}%</span><span>Passed all 3 · ${cfg.pass_all_3_pct}%</span><span>Avg. steps · ${cfg.avg_steps}</span><span>Ideal cache · $${cfg.ideal_cost_usd.toFixed(2)}</span><span>Actual cache · $${cfg.actual_cost_usd.toFixed(2)}</span></div>`
       : "";
   }
-  if (runs && heat) return matrix();
+
   if (runs)
     filtered = filtered.flatMap((t) =>
       t.runs
@@ -526,11 +512,20 @@ function show() {
         )
         .map((r) => ({ ...t, r })),
     );
+  if (listSort) {
+    const value = t => runs ? t.r[listSort === "Model calls" ? 4 : 3] : t.files;
+    filtered.sort((a, b) => {
+      const x = value(a), y = value(b);
+      if (x == null || y == null) return Number(x == null) - Number(y == null);
+      return listDir * (x - y);
+    });
+  }
+  $("#results").classList.toggle("taskList", V2 && !runs);
   let start = num * 15,
     total = filtered.length,
     passed = runs ? filtered.filter((t) => t.r[2]).length : 0;
   $("#results").innerHTML =
-    `<div class="sub"><b>${total.toLocaleString()} ${runs ? "runs" : "tasks"}${runs && total ? " · " + passed + " passed (" + ((100 * passed) / total).toFixed(2) + "%)" : ""}</b>${runs ? "<small>Reference patches passed all 2,160 evaluations</small>" : ""}</div><div class="card scroll"><table><thead><tr>${(runs ? ["Task", "Model", "Effort", "Round", "Model calls", "Observed time", "Result", "Trajectory"] : ["Repository / Task", "Language", "Files changed", "Description"]).map((h) => "<th>" + h + "</th>").join("")}</tr></thead><tbody>${filtered
+    `<div class="sub"><b>${total.toLocaleString()} ${runs ? "runs" : "tasks"}${runs && total ? " · " + passed + " passed (" + ((100 * passed) / total).toFixed(2) + "%)" : ""}</b>${runs ? "<small>Reference patches passed all 2,160 evaluations</small>" : ""}</div><div class="card scroll"><table><thead><tr>${(runs ? ["Task", "Model", "Effort", "Round", "Model calls", "Observed time", "Result", "Trajectory"] : ["Repository / Task", "Language", "Files changed", "Description"]).map(listHeading).join("")}</tr></thead><tbody>${filtered
       .slice(start, start + 15)
       .map((t) => {
         let id = esc(t.id),
@@ -545,7 +540,7 @@ function show() {
       })
       .join(
         "",
-      )}</tbody></table>${total ? "" : '<p class="empty">No matches. Try removing a filter.</p>'}</div><div class="pager"><button aria-label="Previous page" ${num ? "" : "disabled"} onclick="num--;show();scrollTo(0,0)">${I.ChevronLeft}</button>${total ? start + 1 : 0}–${Math.min(total, start + 15)} of ${total}<button aria-label="Next page" ${start + 15 >= total ? "disabled" : ""} onclick="num++;show();scrollTo(0,0)">${I.ChevronRight}</button></div>`;
+      )}</tbody></table>${total ? "" : '<p class="empty">No matches. Try removing a filter.</p>'}</div><div class="pager"><button aria-label="Previous page" ${num ? "" : "disabled"} onclick="num--;show();scrollTo(0,0)">${I.ChevronLeft}</button>${total ? start + 1 : 0}–${Math.min(total, start + 15)} of ${total}${runs && total ? `<label>Page <input type="number" min="1" max="${Math.ceil(total/15)}" aria-label="Page number" value="${num+1}" onchange="jumpPage(this)" onkeydown="if(event.key==='Enter')this.blur()"> / ${Math.ceil(total/15)}</label>` : ""}<button aria-label="Next page" ${start + 15 >= total ? "disabled" : ""} onclick="num++;show();scrollTo(0,0)">${I.ChevronRight}</button></div>`;
 }
 function badge(p) {
   return (
@@ -563,7 +558,7 @@ function detail(i, k, n) {
     esc(t.repo),
     `<small>${esc(t.id)} · ${t.lang} · ${t.files} files</small><p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} &nbsp; ${link(hf + "/viewer/" + v + "/test?row=" + i, "Dataset row")}</p>` +
       (run
-        ? `<p>${badge(run[2])} ${runModel(k)} · ${level(k)} · Round ${n} · ${run[4]} model calls ${run[3] === null ? "" : "· " + run[3] + "s observed"}</p><details class="patch" ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details><section id="trajectory"></section>`
+        ? `<p>${badge(run[2])} ${runModel(k)} · ${level(k)} · Round ${n} · ${run[4]} model calls ${run[3] === null ? "" : "· " + run[3] + "s observed"}</p><details class="patch" ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details>`
         : "") +
       (V2
         ? `<h4>Run outcomes · Select a round to view its trajectory</h4><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th></tr></thead><tbody>${indices
@@ -586,6 +581,7 @@ function detail(i, k, n) {
             )
             .join("")}</tbody></table></div>`
         : "") +
+      (run ? '<section id="trajectory"></section>' : "") +
       `<h4>Task description</h4><div class="description">${esc(t.text)}</div>`,
   );
   if (run) trajectory(i, k, n);
@@ -600,7 +596,7 @@ function openConfig(i, e) {
   tip.hidden = true;
   const k = configKey(i, e);
   if (k >= 0) {
-    location.hash = "v2/runs/" + k;
+    location.hash = "v2/runs";
     return;
   }
   const [name, img] = models[v][i];
@@ -616,7 +612,7 @@ function openConfig(i, e) {
         `<tr class="${level === e ? "selectedRun" : ""}"><td>${level}</td><td>${p}%</td><td>$${c.toFixed(2)}</td></tr>`,
     )
     .join("")}</tbody></table></div>
-  <p>${V2 ? link("reference.png?v=201", "Reference figure") : link(paper, "Read paper")} &nbsp; <a href="#v2/runs">Browse available trajectories →</a></p>`,
+  <p>${V2 ? "" : link(paper, "Read paper")} &nbsp; <a href="#v2/runs">Browse available trajectories →</a></p>`,
   );
 }
 async function copyText(button, value) {
@@ -630,8 +626,8 @@ async function copyText(button, value) {
   }
   setTimeout(() => (button.textContent = label), 1800);
 }
-function copyRun(button, i, k, n) {
-  copyText(button, new URL(`#v2/runs/${k}/${i}/${n}`, location.href).href);
+function copyRun(button) {
+  copyText(button, "https://swe-bench-promax.github.io/?v=6#v2/runs");
 }
 async function loadPatch(section, i, k, n) {
   const panel = section.querySelector("div");
@@ -692,24 +688,18 @@ async function trajectory(i, k, n) {
     if (!response.ok) throw Error(response.status);
     const [status, steps, inputs, outputs] = await response.json();
     if (!panel.isConnected) return;
-    panel.innerHTML = `<div class="traceHead"><h4>Tool trajectory · ${steps.length} steps</h4><button onclick="copyRun(this,${i},${k},${n})">Copy link</button></div>
+    panel.innerHTML = `<div class="traceHead"><h4>Tool trajectory · ${steps.length} steps</h4><button onclick="copyRun(this)">Copy link</button></div>
     <small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><small> Each row summarizes one tool action. Commands, raw output and private paths are omitted.</small>
-    <div class="filters"><label class="search">${I.Search}<input type="search" placeholder="Find a tool or file" aria-label="Search trajectory"></label><label><input type="checkbox"> Nonzero exits</label></div>
+    <div class="filters"><label><input type="checkbox"> Nonzero exits</label></div>
     <div class="traceList" tabindex="0"></div>`;
-    const field = panel.querySelector("[type=search]"),
-      errors = panel.querySelector("[type=checkbox]"),
+    const errors = panel.querySelector("[type=checkbox]"),
       target = panel.querySelector(".traceList");
     function paint() {
-      const query = field.value.trim().toLowerCase();
       target.innerHTML =
         steps
           .map(([action, files, rc, ms, size], j) => {
             const warn = rc !== null && rc !== 0 && action !== "Submit";
-            if (
-              (errors.checked && !warn) ||
-              !(action + " " + files.join(" ")).toLowerCase().includes(query)
-            )
-              return "";
+            if (errors.checked && !warn) return "";
             const duration =
               ms === null
                 ? "—"
@@ -723,7 +713,7 @@ async function trajectory(i, k, n) {
           .join("") || '<p class="empty">No matching steps</p>';
       target.scrollTop = 0;
     }
-    field.oninput = errors.onchange = paint;
+    errors.onchange = paint;
     paint();
   } catch {
     panel.innerHTML = "<p>Trajectory unavailable. <button>Retry</button></p>";
@@ -742,17 +732,7 @@ const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
 }`;
 function about() {
   $("#content").innerHTML =
-    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. The ${link("reference.png?v=201", "reference figure")} uses ideal cache pricing. Toggle the chart to see costs under observed cache usage. Both use standard API rates across all 240 runs per configuration.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
+    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The V2 cost axis is linear. V1 uses a shifted log scale. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. Use the cache selector to switch between ideal and actual cache costs in the chart and rankings. Both use standard API rates across all 240 runs per configuration.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
 }
-const blues = [
-  "#edf1f8",
-  "#c9dafe",
-  "#9dbdfd",
-  "#7099f2",
-  "#406ad4",
-  "#2d54bf",
-  "#173889",
-];
-const shade = (f) => blues[Math.round(f * 6)];
 onhashchange = route;
 route();
