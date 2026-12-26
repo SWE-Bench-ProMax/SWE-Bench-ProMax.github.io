@@ -1039,8 +1039,6 @@ article:has(#trajectory) > .sub button {
     font-size: 11px;
   }
 }
-.stats.scope {margin-top:8px;flex-wrap:wrap}
-.stats a {color:var(--accent)}
 #ranking.v2 :is(td,th) {padding-inline:12px}
 @media(max-width:1120px) {
   #ranking.v2 :is(td,th) {padding-inline:0}
@@ -1081,4 +1079,12 @@ article:has(#trajectory) > .sub button {
  .group summary {grid-template-columns:auto minmax(0,1fr) auto}
  .runSort {gap:4px}
  .runSort button {padding:5px}
+}
+.stats {white-space:nowrap}
+@media (max-width: 400px) {
+  .stats {font-size:clamp(11px,3.1vw,12px);gap:4px}
+  .stats i {margin:0 2px}
+}
+@media (max-width: 350px) {
+  .stats svg {display:none}
 }
