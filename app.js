@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s),
   main = $("main"),
   dialog = $("dialog"),
   tip = $("#tip");
+const hfOrg = "https://huggingface.co/swe-bench-promax";
 const hf = "https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax",
   repoUrl = "https://github.com/key4127/SWE-Bench-ProMax",
   paper = "https://arxiv.org/abs/2608.09802";
@@ -91,11 +92,11 @@ const tabs = {
   about: "About",
 };
 // Save the list entry before following a run. Native links also support opening
-// multiple trajectories in separate tabs without changing the current list.
+// multiple runs in separate tabs without changing the current list.
 document.addEventListener("click", event => {
   const link = event.target.closest("a.trial, a.outcome");
   if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
-      event.shiftKey || event.altKey || $("#trajectory")) return;
+      event.shiftKey || event.altKey || $(".runPage")) return;
   event.preventDefault();
   const snapshot = {
     y: scrollY, num, listSort, listDir, query: $(".filters input[type=search]")?.value,
@@ -182,7 +183,7 @@ function route() {
   let overview = page === "overview";
   main.innerHTML =
     (overview
-      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p>${stats}</div></section>`
+      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p>${stats}${V2 ? `<div class="downloads">${logo("huggingface-color")} V2 trajectories · Coming soon to ${link(hfOrg, "Hugging Face")}</div>` : ""}</div></section>`
       : "") +
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
@@ -261,7 +262,7 @@ function ranking() {
       )
       .map(
         ([i, e, c, p, , steps]) =>
-          `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${V2 ? p : 2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b>${V2 ? `<span class="sd"> ± ${configs[configKey(i, e)].sd_pct}</span>` : ""}</td>${V2 ? `<td>${steps.toFixed(1)}</td>` : ""}<td class="actionText">${configKey(i, e) >= 0 ? "Trajectories" : "Results"} →</td></tr>`,
+          `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${V2 ? p : 2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b>${V2 ? `<span class="sd"> ± ${configs[configKey(i, e)].sd_pct}</span>` : ""}</td>${V2 ? `<td>${steps.toFixed(1)}</td>` : ""}<td class="actionText">${configKey(i, e) >= 0 ? "Runs" : "Results"} →</td></tr>`,
       )
       .join("")}</tbody></table></div>`;
 }
@@ -535,7 +536,7 @@ function explore() {
     return;
   }
   $("#content").innerHTML =
-    `<p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `V2.0.1 · ${configs.length} configurations · 3 rounds each · mini-swe-agent 2.4.6. Expand a task and select a run to open its trajectory.`}</p>
+    `<p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `V2.0.1 · ${configs.length} configurations · 3 rounds each · mini-swe-agent 2.4.6. Expand a task and select a run to see the result and model patch.`}</p>
  <div class="filters">${!V2 || page === "runs" ? `<label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>` : ""}
  ${filter("languageFilter", "All languages", unique(list.map((t) => t.lang)).sort())}
  ${page === "runs" ? filter("model", "All models", runNames, model) + filter("effort", "All efforts", efforts, effort) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
@@ -654,7 +655,7 @@ function detail(i) {
 
 function outcomes(i, k = -1) {
   const t = list[i];
-  return `<h4>Run outcomes</h4><small>Open a Passed or Failed result to see the trajectory and model patch.</small><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th></tr></thead><tbody>${indices
+  return `<h4>Run outcomes</h4><small>Open a Passed or Failed result to see the run details and model patch.</small><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th></tr></thead><tbody>${indices
             .map(
               (j) =>
                 `<tr class="${j === k ? "selectedRun" : ""}"><td>${runModel(j)}</td><td>${level(j)}</td>${[
@@ -665,7 +666,7 @@ function outcomes(i, k = -1) {
                     return (
                       "<td>" +
                       (r
-                        ? `<a class="outcome" aria-label="${runModel(j)} ${level(j)} round ${b}, ${r[2] ? "passed" : "failed"}, view trajectory" href="#v2/runs/${j}/${i}/${b}">${badge(r[2])}</a>`
+                        ? `<a class="outcome" aria-label="${runModel(j)} ${level(j)} round ${b}, ${r[2] ? "passed" : "failed"}, view run details" href="#v2/runs/${j}/${i}/${b}">${badge(r[2])}</a>`
                         : "—") +
                       "</td>"
                     );
@@ -682,7 +683,7 @@ function runPage(i, k, n) {
   const from = history.state?.from;
   document.title = t.id + " · " + name + " · ProMax";
   main.innerHTML = `<div class="runPage">
-    <div class="traceHead"><a href="${from === 'tasks' ? '#v2/tasks' : '#v2/runs/'+k}" id="returnList">← ${from === 'tasks' ? 'Task explorer' : 'Runs'}</a>
+    <div class="sectionHead"><a href="${from === 'tasks' ? '#v2/tasks' : '#v2/runs/'+k}" id="returnList">← ${from === 'tasks' ? 'Task explorer' : 'Runs'}</a>
     <button onclick="copyText(this,location.origin+location.pathname+location.hash)">Copy link</button></div>
     <h1>${esc(t.repo)} <span>${badge(run[2])}</span></h1>
     <small>${esc(t.id)} · ${t.lang}</small>
@@ -694,13 +695,13 @@ function runPage(i, k, n) {
       <details class="patch" ontoggle="if(this.open)loadPatch(this,${i},-1,0)"><summary>Reference patch · ${t.files} files</summary><div></div></details>
       <details><summary>Other runs</summary>${outcomes(i,k)}</details>
     </div>
-    <section id="trajectory" aria-label="Trajectory"></section></div>`;
+    </div>`;
   if (from) $("#returnList").onclick = event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     history.back();
   };
-  trajectory(i,k,n);
+
 }
 function configKey(i, e) {
   if (!V2) return -1;
@@ -718,7 +719,7 @@ function openConfig(i, e) {
   const [name, img] = models[v][i];
   pop(
     logo(img) + " " + name,
-    `<p>${V2 ? "No matching configuration." : "The V1 paper reports aggregate results. Individual trajectories are available for all V2 configurations."}</p>
+    `<p>${V2 ? "No matching configuration." : "The V1 paper reports aggregate results. Individual runs are available for all V2 configurations."}</p>
   <div class="scroll"><table><thead><tr><th>${V2 ? "Effort" : "Agent"}</th><th>Pass rate</th><th>Cost / task</th></tr></thead><tbody>${scores[
     v
   ]
@@ -728,7 +729,7 @@ function openConfig(i, e) {
         `<tr class="${level === e ? "selectedRun" : ""}"><td>${level}</td><td>${p}%</td><td>$${c.toFixed(2)}</td></tr>`,
     )
     .join("")}</tbody></table></div>
-  <p>${V2 ? "" : link(paper, "Read paper")} &nbsp; <a href="#v2/runs">Browse available trajectories →</a></p>`,
+  <p>${V2 ? "" : link(paper, "Read paper")} &nbsp; <a href="#v2/runs">Browse V2 runs →</a></p>`,
   );
 }
 async function copyText(button, value) {
@@ -794,162 +795,6 @@ async function loadPatch(section, i, k, n) {
   }
 }
 
-async function conversation(target, i, k, n, steps) {
-  target.textContent = "Loading conversation…";
-  try {
-    const events = JSON.parse(await readCompressed(`logs/${i}/${k}-${n}.bin`));
-    if (!target.isConnected) return;
-    const labels = {system:"System", user:"User", assistant:"Assistant", command:"Command", output:"Output"};
-    let step = 0;
-    const entries = events.map(([role, body, code], j) => {
-      const entry = document.createElement("section");
-      entry.className = role;
-      const heading = document.createElement("b");
-      heading.textContent = labels[role] + (role === "command" ? " " + (++step) : code != null ? " · Exit " + code : "");
-      const pre = document.createElement("pre");
-      entry.append(heading, pre);
-      if (typeof body === "string") pre.textContent = body || "(empty)";
-      else {
-        pre.textContent = body.first + "…";
-        const more = document.createElement("button");
-        let part = 0;
-        more.textContent = "Load full output (1 / " + body.count + ")";
-        more.onclick = async () => {
-          more.disabled = true;
-          try {
-            const text = await readCompressed(`chunks/${i}/${k}-${n}-${j}-${part}.bin`);
-            if (!part) pre.textContent = "";
-            pre.append(text);
-            if (++part === body.count) more.remove();
-            else more.textContent = "Load more (" + (part + 1) + " / " + body.count + ")";
-          } catch {
-            more.textContent = "Retry loading output";
-          } finally {
-            more.disabled = false;
-          }
-        };
-        entry.append(more);
-      }
-      return entry;
-    });
-
-    // The release preserves call order for outputs, including parallel calls.
-    const results = entries.filter(el => el.className === "output");
-    const timeline = [], cards = [];
-    let index = 0;
-    for (const entry of entries) {
-      const role = entry.className;
-      if (role === "output") continue;
-      if (role === "assistant") {
-        timeline.push(entry);
-        continue;
-      }
-      const card = document.createElement("details");
-      const title = document.createElement("summary");
-      card.append(title);
-      if (role === "command") {
-        const [action, , rc, ms] = steps[index];
-        const elapsed = ms == null ? "" : ms < 1000 ? ms + " ms" : (ms/1000).toFixed(1) + " s";
-        const exit = action === "Submit" ? "Submit" : rc == null ? "—" : "Exit " + rc;
-        title.innerHTML = `<span class="ordinal">${index+1}</span><strong>${esc(action)}</strong><small>${elapsed}</small><span class="status ${rc && action !== "Submit" ? "" : "pass"}">${exit}</span>`;
-        const preview = document.createElement("code");
-        preview.textContent = entry.querySelector("pre").textContent.split("\n", 1)[0].slice(0, 180);
-        title.append(preview);
-        card.append(entry, results[index++]);
-        cards.push(card);
-      } else {
-        title.textContent = role === "system" ? "System prompt" : "User request";
-        card.append(entry);
-      }
-      timeline.push(card);
-    }
-    const panel = target.closest("#trajectory");
-    target.replaceChildren(...timeline);
-    const rawLog = panel.querySelector(".rawLog");
-    // Reuse the same nodes, including any extra output the reader loaded.
-    const anchors = entries.map(entry => {
-      const anchor = document.createComment("event");
-      entry.before(anchor);
-      return anchor;
-    });
-    panel.switchLog = raw => {
-      if (raw) rawLog.replaceChildren(...entries);
-      else entries.forEach((entry, j) => anchors[j].after(entry));
-    };
-    if (!panel.querySelector(".rawLog").hidden) panel.switchLog(true);
-    target.jump = j => {
-      const card = cards[j];
-      if (!card) return;
-      card.open = true;
-      card.scrollIntoView({block:"start"});
-      card.firstChild.focus({preventScroll:true});
-    };
-    if (target.pending != null && !target.hidden) target.jump(target.pending);
-  } catch {
-    target.innerHTML = "Conversation unavailable. <button>Retry</button>";
-    target.querySelector("button").onclick = () => conversation(target, i, k, n, steps);
-  }
-}
-async function trajectory(i, k, n) {
-  const panel = $("#trajectory");
-  panel.innerHTML = "<p>Loading trajectory…</p>";
-  try {
-    const response = await fetch(`traces/${i}/${k}-${n}.json?v=201`);
-    if (!response.ok) throw Error(response.status);
-    const [status, steps, inputs, outputs] = await response.json();
-    if (!panel.isConnected) return;
-    panel.innerHTML = `<small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><div class="traceTabs"><button aria-pressed="true">Timeline</button><button aria-pressed="false">Steps (${steps.length})</button><button aria-pressed="false">Raw log</button><button class="toTop" onclick="scrollTo(0,0)">↑ Top</button></div>
-    <div class="conversation timeline" tabindex="0"></div><div class="conversation rawLog" tabindex="0" hidden></div><div class="summaryView" hidden>
-    <div class="filters"><label><input type="checkbox"> Nonzero exits</label></div>
-    <div class="traceList" tabindex="0"></div></div>`;
-    const log = panel.querySelector(".conversation");
-    conversation(log, i, k, n, steps);
-    const views = [log, panel.querySelector(".summaryView"), panel.querySelector(".rawLog")];
-    const buttons = panel.querySelectorAll(".traceTabs [aria-pressed]");
-    buttons.forEach((button, j) => button.onclick = () => {
-      if (views[j].hidden === false) return;
-      const pinned = panel.querySelector(".traceTabs").getBoundingClientRect().top <= 1;
-      if (!views[2].hidden || j === 2) panel.switchLog?.(j === 2);
-      views.forEach((view, index) => view.hidden = j !== index);
-      if (pinned) panel.scrollIntoView({block:"start"});
-      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
-    });
-    panel.querySelector(".traceList").onclick = event => {
-      const row = event.target.closest("[data-step]");
-      if (!row) return;
-      buttons[0].click();
-      log.pending = Number(row.dataset.step);
-      log.jump?.(log.pending);
-    };
-    const errors = panel.querySelector("[type=checkbox]"),
-      target = panel.querySelector(".traceList");
-    function paint() {
-      target.innerHTML =
-        steps
-          .map(([action, files, rc, ms, size], j) => {
-            const warn = rc !== null && rc !== 0 && action !== "Submit";
-            if (errors.checked && !warn) return "";
-            const duration =
-              ms === null
-                ? "—"
-                : ms < 1000
-                  ? ms + " ms"
-                  : (ms / 1000).toFixed(1) + " s";
-            const exit =
-              action === "Submit" ? "Submit" : rc === null ? "—" : "Exit " + rc;
-            return `<button class="step" data-step="${j}"><span>${j + 1}</span><div><b>${esc(action)}</b>${files.length ? "<small>" + files.map(esc).join(" · ") + "</small>" : ""}</div><span>${duration}</span><span class="${warn ? "warn" : ""}">${exit}</span>${size === null ? "" : "<small>" + size.toLocaleString() + " output characters</small>"}</button>`;
-          })
-          .join("") || '<p class="empty">No matching steps</p>';
-      target.scrollTop = 0;
-    }
-    errors.onchange = paint;
-    paint();
-  } catch {
-    panel.innerHTML = "<p>Trajectory unavailable. <button>Retry</button></p>";
-    panel.querySelector("button").onclick = () => trajectory(i, k, n);
-  }
-}
-
 const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
       title={SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring},
       author={Yuling Shi and Jinghan Xu and Kelin Fu and Wenhao Zeng and Shilin He and Lei Zhang and Yue Liu and Zelin Zhao and Terry Yue Zhuo and Jialun Cao and Siyu Ye and Tianyu Liu and Kai Cai and Shing-Chi Cheung and Xiaodong Gu},
@@ -961,7 +806,7 @@ const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
 }`;
 function about() {
   $("#content").innerHTML =
-    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. Select a point or its label to explore results for that configuration.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. Costs and average steps use all 240 runs per configuration. Costs use standard API rates.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section></section>`;
+    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. Select a point or its label to explore results for that configuration.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. Costs and average steps use all 240 runs per configuration. Costs use standard API rates.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p><section id="citation"><div class="sectionHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section></section>`;
 }
 onhashchange = route;
 route();
