@@ -390,7 +390,7 @@ function chart() {
     }
     pts.forEach(({ x, y, f, color, name, e, c, p }, j) => {
       let title = name + " · " + e + " · " + p + "% · $" + c.toFixed(2);
-      svg += `<g tabindex="0" role="button" aria-label="${title}" data-point="${j}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="6.3" stroke-width="2.7" fill="${f ? color : "white"}" stroke="${f ? "white" : color}"/></g>`;
+      svg += `<g tabindex="0" role="button" aria-label="${title}" data-point="${j}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="${w < 300 ? 4.6 : 6.3}" stroke-width="${w < 300 ? 2 : 2.7}" fill="${f ? color : "white"}" stroke="${f ? "white" : color}"/></g>`;
     });
     el.innerHTML = svg + "</svg>";
     // Keep the visible centers selectable even when touch targets overlap.
@@ -426,7 +426,15 @@ function chart() {
           ) + "px";
         tip.style.top = Math.max(5, r.top - 70) + "px";
       };
-      g.onclick = () => openConfig(t.i, t.e);
+      g.onclick = event => {
+        let target = t;
+        if (event && g.hasAttribute("role")) {
+          const bounds = g.ownerSVGElement.getBoundingClientRect();
+          const distance = point => Math.hypot(event.clientX - bounds.left - point.x, event.clientY - bounds.top - point.y);
+          target = pts.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+        }
+        openConfig(target.i, target.e);
+      };
       g.onkeydown = (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
