@@ -60,6 +60,7 @@ def timeline(doc):
 def transcript(doc):
     """Public conversation and execution log, without API envelopes or reasoning."""
     events = []
+    calls, results = [], []
     for m in doc["messages"]:
         role = m.get("role")
         extra = m.get("extra") or {}
@@ -72,9 +73,13 @@ def transcript(doc):
                         if part.get("text"):
                             events.append(["assistant", part["text"]])
         for action in extra.get("actions") or []:
+            calls.append(action.get("tool_call_id"))
             events.append(["command", action.get("command", "")])
         if role == "tool" or m.get("type") == "function_call_output":
+            results.append(m.get("tool_call_id") or m.get("call_id"))
             events.append(["output", extra.get("raw_output") or m.get("content") or m.get("output") or "", extra.get("returncode")])
+    if calls != results or not all(calls):
+        raise ValueError("Timeline requires one matching result per command in call order")
     return redact(events)
 
 

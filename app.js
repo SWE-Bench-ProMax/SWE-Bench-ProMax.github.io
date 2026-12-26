@@ -145,7 +145,7 @@ function route() {
   } else if (page === "about") about();
   else explore();
   if (V2 && page === "runs" && model && /^\d+$/.test(task) && /^[123]$/.test(trial) && list[Number(task)])
-    detail(Number(task), Number(config), Number(trial));
+    detail(Number(task), Number(config), Number(trial), true);
   scrollTo(0, 0);
   if (page === "about" && config === "citation")
     $("#citation").scrollIntoView();
@@ -724,14 +724,14 @@ async function loadPatch(section, i, k, n) {
   }
 }
 
-async function conversation(target, i, k, n) {
+async function conversation(target, i, k, n, steps) {
   target.textContent = "Loading conversation…";
   try {
     const events = JSON.parse(await readCompressed(`logs/${i}/${k}-${n}.bin`));
     if (!target.isConnected) return;
     const labels = {system:"System", user:"User", assistant:"Assistant", command:"Command", output:"Output"};
     let step = 0;
-    target.replaceChildren(...events.map(([role, body, code], j) => {
+    const entries = events.map(([role, body, code], j) => {
       const entry = document.createElement("section");
       entry.className = role;
       const heading = document.createElement("b");
@@ -761,10 +761,64 @@ async function conversation(target, i, k, n) {
         entry.append(more);
       }
       return entry;
-    }));
+    });
+
+    // The release preserves call order for outputs, including parallel calls.
+    const results = entries.filter(el => el.className === "output");
+    const timeline = [], cards = [];
+    let index = 0;
+    for (const entry of entries) {
+      const role = entry.className;
+      if (role === "output") continue;
+      if (role === "assistant") {
+        timeline.push(entry);
+        continue;
+      }
+      const card = document.createElement("details");
+      const title = document.createElement("summary");
+      card.append(title);
+      if (role === "command") {
+        const [action, , rc, ms] = steps[index];
+        const elapsed = ms == null ? "" : ms < 1000 ? ms + " ms" : (ms/1000).toFixed(1) + " s";
+        const exit = action === "Submit" ? "Submit" : rc == null ? "—" : "Exit " + rc;
+        title.innerHTML = `<span class="ordinal">${index+1}</span><strong>${esc(action)}</strong><small>${elapsed}</small><span class="status ${rc && action !== "Submit" ? "" : "pass"}">${exit}</span>`;
+        const preview = document.createElement("code");
+        preview.textContent = entry.querySelector("pre").textContent.split("\n", 1)[0].slice(0, 180);
+        title.append(preview);
+        card.append(entry, results[index++]);
+        cards.push(card);
+      } else {
+        title.textContent = role === "system" ? "System prompt" : "User request";
+        card.append(entry);
+      }
+      timeline.push(card);
+    }
+    const panel = target.closest("#trajectory");
+    target.replaceChildren(...timeline);
+    const rawLog = panel.querySelector(".rawLog");
+    // Reuse the same nodes, including any extra output the reader loaded.
+    const anchors = entries.map(entry => {
+      const anchor = document.createComment("event");
+      entry.before(anchor);
+      return anchor;
+    });
+    panel.switchLog = raw => {
+      if (raw) rawLog.replaceChildren(...entries);
+      else entries.forEach((entry, j) => anchors[j].after(entry));
+    };
+    if (!panel.querySelector(".rawLog").hidden) panel.switchLog(true);
+    target.jump = j => {
+      const card = cards[j];
+      if (!card) return;
+      card.open = true;
+      card.scrollIntoView({block:"nearest"});
+      target.scrollTop += card.getBoundingClientRect().top - target.getBoundingClientRect().top - 1;
+      card.firstChild.focus({preventScroll:true});
+    };
+    if (target.pending != null && !target.hidden) target.jump(target.pending);
   } catch {
     target.innerHTML = "Conversation unavailable. <button>Retry</button>";
-    target.querySelector("button").onclick = () => conversation(target, i, k, n);
+    target.querySelector("button").onclick = () => conversation(target, i, k, n, steps);
   }
 }
 async function trajectory(i, k, n) {
@@ -776,18 +830,35 @@ async function trajectory(i, k, n) {
     const [status, steps, inputs, outputs] = await response.json();
     if (!panel.isConnected) return;
     panel.innerHTML = `<div class="traceHead"><h4>${runModel(k)} · ${level(k)} · R${n}</h4><button onclick="copyText(this,location.origin+location.pathname+'#v2/runs/${k}/${i}/${n}')">Copy link</button></div>
-    <small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><div class="traceTabs"><button aria-pressed="true">Conversation</button><button aria-pressed="false">Tool steps (${steps.length})</button></div>
-    <div class="conversation" tabindex="0"></div><div class="summaryView" hidden>
+    <small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><div class="traceTabs"><button aria-pressed="true">Timeline</button><button aria-pressed="false">Steps (${steps.length})</button><button aria-pressed="false">Raw log</button><button class="expandLog" aria-label="Expand trajectory" title="Expand trajectory">${I.Maximize2}</button></div>
+    <div class="conversation timeline" tabindex="0"></div><div class="conversation rawLog" tabindex="0" hidden></div><div class="summaryView" hidden>
     <div class="filters"><label><input type="checkbox"> Nonzero exits</label></div>
     <div class="traceList" tabindex="0"></div></div>`;
     const log = panel.querySelector(".conversation");
-    conversation(log, i, k, n);
-    const buttons = panel.querySelectorAll(".traceTabs button");
+    conversation(log, i, k, n, steps);
+    const views = [log, panel.querySelector(".summaryView"), panel.querySelector(".rawLog")];
+    const buttons = panel.querySelectorAll(".traceTabs [aria-pressed]");
     buttons.forEach((button, j) => button.onclick = () => {
-      log.hidden = j === 1;
-      panel.querySelector(".summaryView").hidden = j === 0;
+      if (views[j].hidden === false) return;
+      if (!views[2].hidden || j === 2) panel.switchLog?.(j === 2);
+      views.forEach((view, index) => view.hidden = j !== index);
       buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
     });
+    const expand = panel.querySelector(".expandLog");
+    expand.onclick = () => {
+      const wide = dialog.classList.toggle("reading");
+      expand.innerHTML = wide ? "Restore" : I.Maximize2;
+      expand.title = wide ? "Restore layout" : "Expand trajectory";
+      expand.setAttribute("aria-label", expand.title);
+      if (!wide) panel.scrollIntoView({block:"start"});
+    };
+    panel.querySelector(".traceList").onclick = event => {
+      const row = event.target.closest("[data-step]");
+      if (!row) return;
+      buttons[0].click();
+      log.pending = Number(row.dataset.step);
+      log.jump?.(log.pending);
+    };
     const errors = panel.querySelector("[type=checkbox]"),
       target = panel.querySelector(".traceList");
     function paint() {
@@ -804,7 +875,7 @@ async function trajectory(i, k, n) {
                   : (ms / 1000).toFixed(1) + " s";
             const exit =
               action === "Submit" ? "Submit" : rc === null ? "—" : "Exit " + rc;
-            return `<div class="step"><span>${j + 1}</span><div><b>${esc(action)}</b>${files.length ? "<small>" + files.map(esc).join(" · ") + "</small>" : ""}</div><span>${duration}</span><span class="${warn ? "warn" : ""}">${exit}</span>${size === null ? "" : "<small>" + size.toLocaleString() + " output characters</small>"}</div>`;
+            return `<button class="step" data-step="${j}"><span>${j + 1}</span><div><b>${esc(action)}</b>${files.length ? "<small>" + files.map(esc).join(" · ") + "</small>" : ""}</div><span>${duration}</span><span class="${warn ? "warn" : ""}">${exit}</span>${size === null ? "" : "<small>" + size.toLocaleString() + " output characters</small>"}</button>`;
           })
           .join("") || '<p class="empty">No matching steps</p>';
       target.scrollTop = 0;
