@@ -103,6 +103,33 @@ function buildDefaultTableHtml() {
   </table></div>`;
 }
 
+function scaleComparisonHtml() {
+  const items = [
+    { name: "SWE-bench Verified",  files: 1.2,  lines: 10,   hi: false },
+    { name: "SWE-bench Pro",       files: 4.1,  lines: 107,  hi: false },
+    { name: "DeepSWE",             files: 7.4,  lines: 668,  hi: false },
+    { name: "ProMax V1",           files: 12.4, lines: 342,  hi: false, v1: true },
+    { name: "ProMax V2",           files: 38.9, lines: 1769, hi: true },
+  ];
+  const makePanel = (title, key, maxV, fmt) => {
+    const rows = items.map(it => {
+      const pct = Math.max(1.8, (it[key] / maxV) * 100).toFixed(1);
+      const cls = it.hi ? " isV2" : (it.v1 ? " isV1" : "");
+      return `<div class="scRow${cls}">
+        <div class="scName">${it.name}</div>
+        <div class="scTrack"><div class="scFill" style="width:${pct}%"></div></div>
+        <div class="scVal">${fmt(it[key])}</div>
+      </div>`;
+    }).join("");
+    return `<div class="scPanel"><div class="scTitle">${title}</div>${rows}</div>`;
+  };
+  return `<div class="scGrid">
+    ${makePanel("Avg. files modified per task", "files", 40, v => v.toFixed(1))}
+    ${makePanel("Avg. reference lines added per task", "lines", 1850, v => v.toLocaleString())}
+  </div>
+  <div class="scFoot">Published averages from each benchmark release. ProMax V2 averages 1,769 added lines (2,536 total changed lines including deletions), with a minimum of 10 files and up to 173 files per task.</div>`;
+}
+
 function renderBlog() {
   document.title = "Blog · SWE-Bench-ProMax";
   const libMedUrl = blogTaskRunUrl("gpt-6.3-astra_medium", "lucianodato__libspecbleach-83", 1);
@@ -110,37 +137,36 @@ function renderBlog() {
   const enoMedUrl = blogTaskRunUrl("gpt-6.3-astra_medium", "TheYahya__enola-50", 2);
   const enoXhUrl  = blogTaskRunUrl("gpt-6.3-astra_xhigh",  "TheYahya__enola-50", 2);
 
-  main.innerHTML = `<h1 class="heading">Blog</h1>
-  <article class="blogWrap">
-    <section class="card blogHero">
-      <div class="blogKicker">V2.0.1 ANALYSIS · DECEMBER 2026</div>
-      <h1>How Top Coding Agents Handle Large Refactors: Lessons from 2,160 Runs</h1>
-      <p class="blogLead">Multi-file refactoring tests coding agents much harder than single-file bug fixes. Most top models finish with similar pass rates (33% to 38%), but they behave very differently behind the scenes. Costs vary by more than 10x, step counts vary by more than 7x, and each model has its own editing style and language strengths.</p>
-      <div class="blogStats">
-        <div><b>2,160</b><span>Total runs</span></div>
-        <div><b>185K</b><span>Agent steps</span></div>
-        <div><b>32.2B</b><span>Tokens used</span></div>
-        <div><b>7</b><span>Languages · 80 tasks</span></div>
+  main.innerHTML = `<article class="blogWrap">
+    <div class="blogHeader">
+      <div class="blogMeta">December 2026 · SWE-Bench-ProMax v2.0.1</div>
+      <h1>What we saw in 2,160 refactoring runs</h1>
+      <p class="blogLead">We ran nine model setups across 80 multi-file refactoring tasks, three times each. Scores cluster between 33% and 38%, yet behind the leaderboard models differ wildly in cost, steps, and editing habits.</p>
+    </div>
+
+    <section class="card blogSection">
+      <div class="blogSecHead">
+        <div>
+          <h2>Why is this benchmark challenging?</h2>
+          <p>Every V2 task modifies at least 10 files (up to 173), far larger than standard coding benchmarks.</p>
+        </div>
+      </div>
+      ${scaleComparisonHtml()}
+      <div class="blogProse">
+        <p>Pass rate drops in half once diffs grow large: 39% under 2,500 changed lines (56 tasks) vs. 20% above 2,500 lines (24 tasks).</p>
       </div>
     </section>
 
     <section class="card blogSection">
       <div class="blogSecHead">
         <div>
-          <h2>1. Out of the box: default reasoning effort</h2>
-          <p>Most developers run models with their default API settings instead of paying for maximum reasoning. Here is how all six model families compare at their official default effort.</p>
+          <h2>1. Default reasoning settings</h2>
+          <p>How all six model families compare at their official default reasoning effort.</p>
         </div>
       </div>
       ${buildDefaultTableHtml()}
-      <div class="blogProseCols">
-        <div>
-          <h4>A three-way tie at the top</h4>
-          <p>With default settings, the top three models (<b>Gemini 4 Neon</b>, <b>DeepSeek-V4.1-Flash</b>, and <b>Claude Opus 5.6</b>) all land within 0.8 points of each other, well inside their run-to-run standard deviation (1.25% to 1.44%).</p>
-        </div>
-        <div>
-          <h4>Big gaps in cost and speed</h4>
-          <p>Open-weight <b>DeepSeek-V4.1-Flash</b> effectively matches the top closed models right out of the box at just <b>$0.41 per task</b> (8.5x cheaper than Gemini 4 Neon and 5.3x cheaper than Claude Opus 5.6). Meanwhile, <b>Claude Opus 5.6</b> is by far the fastest at <b>19.4 steps</b> per task.</p>
-        </div>
+      <div class="blogProse">
+        <p>At default settings, the top three models finish within 0.8 points of each other, inside their run-to-run variance. Open-weight DeepSeek-V4.1-Flash ties that top group for $0.41 per task (8.5x cheaper than Gemini 4 Neon), while Claude Opus 5.6 finishes fastest at 19.4 steps.</p>
       </div>
     </section>
 
@@ -148,7 +174,7 @@ function renderBlog() {
       <div class="blogSecHead">
         <div>
           <h2>2. How many steps each agent takes</h2>
-          <p>Hover or click a model below to highlight its step counts across all 240 runs (80 tasks x 3 rounds). Other models fade to gray so you can compare typical run lengths and long runs side by side.</p>
+          <p>Hover a curve or model button to isolate its 240 runs.</p>
         </div>
         <div class="segToggle" role="tablist" aria-label="Chart view">
           <button class="active" data-mode="density" onclick="setBlogStepMode('density', this)">Distribution</button>
@@ -156,29 +182,18 @@ function renderBlog() {
         </div>
       </div>
       <div class="blogChips" id="stepChips"></div>
-      <div class="blogReadout" id="stepReadout">Hover a curve or model button to see its median steps, 90th percentile (P90), and passing vs. failing step counts. Click to pin.</div>
+      <div class="blogReadout" id="stepReadout">Hover a curve or model button to see median steps, P90, and pass vs. fail lengths. Click to pin.</div>
       <div class="blogChartBox" id="stepChart"></div>
-      <div class="blogTakeaways">
-        <div class="personaCard" style="--pcol:#cc501d">
-          <h4>Fast, big edits · Claude Opus 5.6</h4>
-          <p>Median <b>17 steps</b> (medium) to <b>33 steps</b> (xhigh). Compared to Opus 5.5 (xhigh) at 142 median steps, Opus 5.6 (xhigh) scores slightly higher (<b>37.92%</b> vs. 37.08%) with <b>75% fewer steps</b> and <b>59% lower cost</b> ($4.59 vs. $11.11 per task).</p>
-        </div>
-        <div class="personaCard" style="--pcol:#7741ce">
-          <h4>Small edits, lots of testing · DeepSeek-V4.1-Flash</h4>
-          <p>Median <b>121 steps</b> (P90: 226), with <b>38.1 edits</b> and <b>17.6 test runs</b> per task. Taking small, steady steps gets it to <b>35.83%</b> at just <b>$0.41 per task</b>.</p>
-        </div>
-        <div class="personaCard" style="--pcol:#195bce">
-          <h4>Reads first, edits in big chunks · Gemini 4 Neon</h4>
-          <p>Median <b>78 steps</b> (P90: 122). It spends most of its early run reading and mapping the repo, then makes large edits across multiple files (about 216 changed lines per edit).</p>
-        </div>
+      <div class="blogProse">
+        <p>Claude Opus 5.6 (xhigh) beats Opus 5.5 (xhigh) while cutting median steps from 142 to 33 and cost by 59%. DeepSeek-V4.1-Flash takes the opposite route at 121 median steps for $0.41, and Gemini 4 Neon sits cleanly in the middle at 78 steps.</p>
       </div>
     </section>
 
     <section class="card blogSection">
       <div class="blogSecHead">
         <div>
-          <h2>3. How agents spend their time: reading, editing, and testing</h2>
-          <p>Every shell command falls into reading and searching, editing code, running tests and builds, or helper commands. Hover any model row or category to compare work habits, edit-test loops, and parallel commands.</p>
+          <h2>3. Reading, editing, and testing</h2>
+          <p>Share of shell commands by action type, plus first edit timing, edit-test loops, and commands per step.</p>
         </div>
       </div>
       <div class="workLegend" id="workLegend">
@@ -187,44 +202,33 @@ function renderBlog() {
         <button class="workLegBtn" data-cat="test"><i style="background:#1b9e77"></i>Test &amp; build</button>
         <button class="workLegBtn" data-cat="other"><i style="background:#cbd5e1"></i>Other</button>
       </div>
-      <div class="blogReadout" id="workReadout">Hover a model row or legend item to see its reading/editing/testing mix, when it makes its first edit, how many edit-test loops it runs, and commands per step.</div>
+      <div class="blogReadout" id="workReadout">Hover a row or legend item to compare command mix, first edit timing, loops, and parallel commands.</div>
       <div class="workWrap" id="workChart"></div>
-      <div class="blogProseCols blogProseThree">
-        <div>
-          <h4>Reading vs. testing balance</h4>
-          <p><b>GPT-6.3 Astra</b> spends over three-quarters of its commands just reading (81% at xhigh) and only about 8% running tests.</p>
-          <p>By comparison, <b>DeepSeek-V4.1-Flash</b> and <b>Gemini 4 Neon</b> devote roughly 14% of their commands to tests and builds, nearly twice GPT-6.3's share.</p>
-        </div>
-        <div>
-          <h4>When editing starts and how tight loops are</h4>
-          <p><b>Gemini 4 Neon</b> waits until nearly two-thirds of the run is over (median 64%) before making its very first code edit, then finishes with just a few big edit-test rounds.</p>
-          <p><b>DeepSeek-V4.1-Flash</b> and <b>Claude Opus 5.5 (xhigh)</b> do the opposite: they start editing earlier and average about 15 small edit-test loops per task.</p>
-        </div>
-        <div>
-          <h4>Why Claude Opus 5.6 finishes in so few steps</h4>
-          <p>Almost every model issues one shell command per step (1.0 to 1.1 on average). <b>Claude Opus 5.6</b> is the big exception: it runs <b>2.5 to 3.2 commands in parallel</b> on most turns.</p>
-          <p>That batching explains why Opus 5.6 finishes in 17 to 33 steps while still doing thorough repo reads and checks.</p>
-        </div>
+      <div class="blogProse">
+        <p>GPT-6.3 Astra spends up to 81% of its commands reading and only 8% testing, whereas DeepSeek-V4.1-Flash and Gemini 4 Neon spend 14% on tests and builds. Gemini waits until 64% of the run is over before its first edit, while DeepSeek and Opus 5.5 cycle through ~15 small edit-test loops. Opus 5.6 finishes in so few steps because it batches 2.5 to 3.2 parallel commands per turn, while every other model runs ~1.</p>
       </div>
     </section>
 
     <section class="card blogSection">
       <div class="blogSecHead">
         <div>
-          <h2>4. Edit size vs. how often agents run tests</h2>
-          <p>Comparing average edits per task against changed lines per edit shows two very different coding styles. Bigger circles mean more test runs per task.</p>
+          <h2>4. Big edits vs. small loops</h2>
+          <p>Average edit steps per task vs. changed lines per edit (circle size = test runs).</p>
         </div>
       </div>
       <div class="blogChips" id="dnaChips"></div>
-      <div class="blogReadout" id="dnaReadout">Hover any circle or model button to compare edit count, lines per edit, test runs, and reasoning tokens per step. Click to pin.</div>
+      <div class="blogReadout" id="dnaReadout">Hover a circle or model button to compare edits, lines per edit, and test runs. Click to pin.</div>
       <div class="blogChartBox" id="dnaChart"></div>
+      <div class="blogProse">
+        <p>Both styles reach the top: Opus 5.6 (medium) and Gemini 4 Neon make ~10 large edits of 200+ lines, while DeepSeek-V4.1-Flash and Opus 5.5 (xhigh) make ~37 small edits of 60 to 83 lines.</p>
+      </div>
     </section>
 
     <section class="card blogSection">
       <div class="blogSecHead">
         <div>
-          <h2>5. Surprise: why GPT-6.3 Astra (xhigh) scores lower than medium</h2>
-          <p>Each dot below is one of the 80 tasks, comparing GPT-6.3 Astra at medium (horizontal) vs. xhigh (vertical). Dots above the diagonal mean xhigh did more work on that exact task. Hover any dot to inspect the gap.</p>
+          <h2>5. Why GPT-6.3 Astra drops at xhigh</h2>
+          <p>All 80 tasks comparing medium (x-axis) vs. xhigh (y-axis). Dots above the diagonal mean xhigh did more.</p>
         </div>
         <div class="segToggle" role="tablist" aria-label="Comparison metric">
           <button class="active" data-metric="lines" onclick="setBlogGptMetric('lines', this)">Patch size</button>
@@ -238,26 +242,26 @@ function renderBlog() {
         <span><i style="background:#cbd5e1"></i>Same score (69 tasks)</span>
         <span class="gptStatRight">33.75% ($3.78) &rarr; <b>31.67% ($24.20)</b></span>
       </div>
-      <div class="blogReadout" id="gptReadout">Hover any dot to compare medium vs. xhigh on that task. Switch tabs above to compare patch size, steps, and thinking tokens.</div>
+      <div class="blogReadout" id="gptReadout">Hover any dot to inspect that task, or switch tabs above.</div>
       <div class="blogChartBox" id="gptChart"></div>
       <div class="blogProseCols">
         <div>
-          <h4>More thinking led to bigger, noisier edits</h4>
-          <p>This drop is not caused by timeouts: <b>GPT-6.3 Astra (xhigh)</b> finishes and submits normally on 235 of 240 runs. Instead, it spends <b>23.5x more thinking tokens</b> (on 80 of 80 tasks), takes <b>2.4x more steps</b> (79 of 80), and writes larger diffs on <b>74 of 80 tasks</b> (median +35% lines).</p>
-          <p>All that extra thinking often pulls the model into rewriting surrounding code that did not need to change, breaking tests that medium already passed cleanly.</p>
+          <h4>Overthinking turns into over-editing</h4>
+          <p>Cost jumps 6.4x ($3.78 to $24.20) while pass rate drops from 33.75% to 31.67% (medium wins 8 tasks, xhigh wins 3).</p>
+          <p>It is not timeouts (235 of 240 runs submit normally): xhigh spends 23.5x more thinking tokens and writes larger patches on 74 of 80 tasks, often editing nearby files that did not need changes.</p>
         </div>
         <div>
-          <h4>Two real examples from the chart</h4>
+          <h4>Two examples from the logs</h4>
           <div class="caseList">
             <div class="caseItem">
               <div class="caseHead"><b>lucianodato__libspecbleach-83</b><span>C · Round 1</span></div>
-              <p><b>Medium (Pass):</b> 22 steps · 15 files · 398 lines.<br><b>xhigh (Fail):</b> 91 steps · 20 files · 860 lines (2.2x bigger), editing 5 extra files outside the core change.</p>
-              <div class="caseLinks"><a href="${libMedUrl}">Inspect medium run (Pass)</a><a href="${libXhUrl}">Inspect xhigh run (Fail)</a></div>
+              <p>Medium passed in 22 steps (15 files, 398 lines). xhigh ran 91 steps (20 files, 860 lines), touching 5 extra files and failing.</p>
+              <div class="caseLinks"><a href="${libMedUrl}">Medium run (Pass)</a><a href="${libXhUrl}">xhigh run (Fail)</a></div>
             </div>
             <div class="caseItem">
               <div class="caseHead"><b>TheYahya__enola-50</b><span>Go · Round 2</span></div>
-              <p><b>Medium (Pass):</b> 19 steps · 16 files · 904 lines.<br><b>xhigh (Fail):</b> 56 steps · 21 files · 1,285 lines (+42%), adding 6 extra files and failing all 3 rounds.</p>
-              <div class="caseLinks"><a href="${enoMedUrl}">Inspect medium run (Pass)</a><a href="${enoXhUrl}">Inspect xhigh run (Fail)</a></div>
+              <p>Medium passed in 19 steps (16 files, 904 lines). xhigh ran 56 steps (21 files, 1,285 lines), adding 6 extra files and failing 0/3.</p>
+              <div class="caseLinks"><a href="${enoMedUrl}">Medium run (Pass)</a><a href="${enoXhUrl}">xhigh run (Fail)</a></div>
             </div>
           </div>
         </div>
@@ -267,30 +271,20 @@ function renderBlog() {
     <section class="card blogSection">
       <div class="blogSecHead">
         <div>
-          <h2>6. Results by programming language</h2>
-          <p>Hover any row or column to highlight one model across all languages, or compare all models on a single language. Column headers show the task count and median files changed.</p>
+          <h2>6. Pass rates by language</h2>
+          <p>3-run mean pass rates across all 7 languages.</p>
         </div>
       </div>
-      <div class="blogReadout" id="langReadout">Hover any cell, model, or language column to compare average pass rates (3 runs each) across all 7 languages.</div>
+      <div class="blogReadout" id="langReadout">Hover any cell, row, or column to compare across the 7 languages.</div>
       <div class="blogHeatWrap" id="langHeatmap"></div>
-      <div class="blogProseCols">
-        <div>
-          <h4>Why Rust scores highest and Go scores lowest</h4>
-          <p>Rust does not score high because the tasks are small. Rust refactors still touch dozens of files on average, more than Python or C, though the total changed lines are smaller. What helps agents most is Rust's strict compiler and borrow checker, which point directly to every broken line after an edit.</p>
-          <p>Go tasks are the opposite. They spread across the highest median number of files in the benchmark, and Go's implicit interfaces mean a multi-package refactor can compile cleanly while quietly breaking behavior at runtime.</p>
-          <p>The other languages fall in between for similar reasons. TypeScript tasks have the largest code diffs overall, while Python has no whole-repo compiler to catch cross-file mistakes before tests run.</p>
-        </div>
-        <div>
-          <h4>Different models win in different languages</h4>
-          <p>No single model wins everywhere. <b>Gemini 4 Neon</b> stands out on Rust and C++, while the <b>Claude Opus</b> models lead on Java, TypeScript, and Go, and tie with <b>GPT-6.3 Astra (medium)</b> at the top of Python.</p>
-          <p><b>DeepSeek-V4.1-Flash</b> takes first place in C. Its steady pattern of making many small edits and running frequent compile-and-test loops pays off especially well there.</p>
-        </div>
+      <div class="blogProse">
+        <p>Rust scores highest not because tasks are small (median 31 files), but because its strict compiler points straight to broken lines; Go spreads across a median of 40.5 files where implicit interfaces can compile cleanly while breaking runtime behavior.</p>
+        <p>Different models lead different languages: Gemini 4 Neon leads Rust and C++, Claude Opus leads Java, TypeScript, and Go (tying GPT-6.3 medium in Python), and DeepSeek-V4.1-Flash leads C.</p>
       </div>
     </section>
 
     <section class="card blogFooterNote">
-      <h3>Explore the full data</h3>
-      <p>All 2,160 full run logs, model patches, and task results are free to download on ${link(trajectoryDataset, "Hugging Face")} and browse in our <a href="#v2/runs">Runs explorer</a>. Want to submit a new model or custom coding agent? Check the <a href="#v2/about">About</a> page.</p>
+      <p>All 2,160 logs and patches are on ${link(trajectoryDataset, "Hugging Face")} and in the <a href="#v2/runs">Runs explorer</a>. Want to submit a model or agent? See <a href="#v2/about">About</a>.</p>
     </section>
   </article>`;
 
@@ -359,7 +353,6 @@ function drawGptChart() {
   let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" class="blogSvg">`;
 
   if (cfg.showDiag) {
-    // Upper triangle tint ("xhigh does more")
     svg += `<polygon points="${L},${T} ${R},${T} ${L},${B}" fill="#fff7f7"/>`;
     svg += `<polygon points="${R},${T} ${R},${B} ${L},${B}" fill="#f8fafc"/>`;
   } else {
@@ -392,7 +385,6 @@ function drawGptChart() {
   svg += `<text x="${(L + R) / 2}" y="${h - 8}" text-anchor="middle" fill="#334155" font-size="12" font-weight="600">${cfg.xLbl}</text>`;
   svg += `<text x="14" y="${T - 10}" text-anchor="start" fill="#475569" font-size="11.5" font-weight="600">${cfg.yLbl}</text>`;
 
-  // Draw ties first, then xh wins, then med wins on top
   const order = { tie: 0, xh: 1, med: 2 };
   const sorted = [...pts].sort((a, b) => order[a.w] - order[b.w]);
   const callouts = blogGptMetric === "lines" ? {
@@ -447,7 +439,7 @@ function updateGptHighlight() {
   });
   const ro = $("#gptReadout");
   if (!sel) {
-    ro.innerHTML = "Hover any dot to compare medium vs. xhigh on that task. Switch tabs above to compare patch size, steps, and thinking tokens.";
+    ro.innerHTML = "Hover any dot to compare medium vs. xhigh on that task, or switch tabs above to view steps and thinking tokens.";
     return;
   }
   const p = (BLOG_DATA.gpt_paired || []).find(x => x.t === sel);
@@ -562,7 +554,7 @@ function updateStepHighlight() {
   });
   const ro = $("#stepReadout");
   if (!sel) {
-    ro.innerHTML = "Hover a curve or model button to see its median steps, 90th percentile (P90), and passing vs. failing step counts. Click to pin.";
+    ro.innerHTML = "Hover a curve or model button to see median steps, P90, and passing vs. failing run lengths. Click to pin.";
     return;
   }
   const m = BLOG_DATA.models.find(x => x.slug === sel);
@@ -650,7 +642,7 @@ function updateWorkHighlight() {
     const hi = sorted[0], lo = sorted[sorted.length - 1];
     ro.innerHTML = `<b>${meta[0]}</b> (${meta[1]}) · Highest: <b>${BLOG_SHORT[hi.slug]}</b> (${hi[key]}%) · Lowest: <b>${BLOG_SHORT[lo.slug]}</b> (${lo[key]}%)`;
   } else {
-    ro.innerHTML = "Hover a model row or legend item to see its reading/editing/testing mix, when it makes its first edit, how many edit-test loops it runs, and commands per step.";
+    ro.innerHTML = "Hover a model row or legend item to see its command mix, first edit point, edit-test loops, and commands per step.";
   }
 }
 
@@ -758,7 +750,7 @@ function updateDnaHighlight() {
   });
   const ro = $("#dnaReadout");
   if (!sel) {
-    ro.innerHTML = "Hover any circle or model button to compare edit count, lines per edit, test runs, and reasoning tokens per step. Click to pin.";
+    ro.innerHTML = "Hover a circle or model button to see edit counts, lines per edit, test runs, and reasoning tokens per step. Click to pin.";
     return;
   }
   const m = BLOG_DATA.models.find(x => x.slug === sel);
@@ -846,7 +838,7 @@ function updateHeatHighlight() {
     const tops = BLOG_DATA.models.filter(m => Math.abs(m.langs[l.key] - best) < 0.05).map(m => BLOG_SHORT[m.slug]).join(", ");
     ro.innerHTML = `<b>${l.label}</b> (${l.n} tasks · median ${l.med_files} files · avg ${l.avg_loc.toLocaleString()} changed lines) · Best: <b>${best.toFixed(1)}%</b> (${tops})`;
   } else {
-    ro.innerHTML = "Hover any cell, model, or language column to compare average pass rates (3 runs each) across all 7 languages.";
+    ro.innerHTML = "Hover any cell, model, or language column to compare pass rates across the 7 languages.";
   }
 }
 

@@ -196,12 +196,12 @@ function route() {
   let overview = page === "overview";
   main.innerHTML =
     (overview
-      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p>${stats}<div class="downloads">${logo("huggingface-color")}${link(trajectoryDataset, "Download all V2 trajectories on Hugging Face")}</div></div></section>`
+      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p>${stats}<div class="downloads">${logo("huggingface-color")}${link(trajectoryDataset, "Download all V2 trajectories on Hugging Face")}<span class="heroSep">·</span><a href="#v2/blog">Read the V2.0.1 analysis blog &rarr;</a></div></div></section>`
       : "") +
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${page === "about" || page === "blog" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${citation(true)}`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${V2 && typeof scaleComparisonHtml === "function" ? `<details id="scaleCompare"><summary class="citeSummary"><span>How large are V2 tasks? (avg 38.9 files · 2,536 changed lines)</span>${I.ChevronDown}</summary><div class="citeBody">${scaleComparisonHtml()}</div></details>` : ""}${citation(true)}`;
     compare();
   } else if (page === "about") about();
   else if (page === "blog") renderBlog();
