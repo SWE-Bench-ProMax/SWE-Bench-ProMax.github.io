@@ -200,7 +200,7 @@ function route() {
   let overview = page === "overview";
   main.innerHTML =
     (overview
-      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p>${stats}<div class="downloads">${logo("huggingface-color")}${link(trajectoryDataset, "Download all V2 trajectories on Hugging Face")}<span class="heroSep">·</span><a href="#v2/blog">Read the V2.0.1 analysis blog &rarr;</a></div></div></section>`
+      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on extreme-scale code refactoring across seven languages.</p>${stats}<div class="downloads">${logo("huggingface-color")}${link(trajectoryDataset, "Download all V2 trajectories on Hugging Face")}<span class="heroSep">·</span><a href="#v2/blog">Read the V2.0.1 analysis blog &rarr;</a></div></div></section>`
       : "") +
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${page === "about" || page === "blog" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
@@ -902,7 +902,7 @@ function about() {
   $("#content").innerHTML =
     `<section class="card prose">
     <h3>Benchmark overview</h3>
-    <p>SWE-Bench-ProMax evaluates whether coding agents can perform coordinated, cross-file refactoring across seven languages (C, C++, Go, Java, Python, Rust and TypeScript) inside isolated offline Docker environments.</p>
+    <p>SWE-Bench-ProMax evaluates whether coding agents can perform extreme-scale code refactoring across seven languages (C, C++, Go, Java, Python, Rust and TypeScript) inside isolated offline Docker environments.</p>
     <p><a href="#v1/tasks">V1</a> includes 170 tasks from post-2025 issues. <a href="#v2/tasks">V2 (V2.0.1)</a> adds 80 manually reviewed tasks from post-2026 issues, each modifying at least 10 files (averaging 38.9 files and 2,536 changed lines).</p>
     <h3>Prompt design</h3>
     <p>Real refactoring requests rarely enumerate every internal type or helper name. Rather than turning prompts into artificial checklists, we intentionally omit symbols that can be inferred directly from the task description or existing repository conventions (${link("https://hamel.dev/blog/posts/benchmarks/", "related discussion")}).</p>
@@ -920,7 +920,7 @@ function about() {
     <p>For V2.0.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (100% reference patch pass rate across 2,160 runs; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
     <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation guide")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact")}</p>
     <h3>Submit to the leaderboard</h3>
-    <p>Community submissions are very welcome! Whether you evaluated a new model with a standard scaffold or built a new agent, method, or model for large-scale code refactoring, feel free to open a ${link(repoUrl + "/issues", "GitHub issue / PR")} or ${link("mailto:yuling.shi@sjtu.edu.cn", "email us")} with your predictions and trajectories to be listed.</p>
+    <p>Community submissions are very welcome! Whether you evaluated a new model with a standard scaffold or built a new agent, method, or model for extreme-scale code refactoring, feel free to open a ${link(repoUrl + "/issues", "GitHub issue / PR")} or ${link("mailto:yuling.shi@sjtu.edu.cn", "email us")} with your predictions and trajectories to be listed.</p>
     ${citation()}</section>`;
 }
 onhashchange = route;

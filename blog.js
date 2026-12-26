@@ -144,7 +144,7 @@ function renderBlog() {
     <div class="blogHeader">
       <div class="blogMeta">December 2026 · SWE-Bench-ProMax V2.0.1</div>
       <h1>What we saw in 2,160 refactoring runs</h1>
-      <p class="blogLead">We ran nine model setups across 80 multi-file refactoring tasks, three times each. Top models cluster between 33% and 38%, yet behind the leaderboard they differ wildly in cost, steps, and editing habits.</p>
+      <p class="blogLead">We ran nine model setups across 80 extreme-scale code refactoring tasks, three times each. Top models cluster between 33% and 38%, yet behind the leaderboard they differ wildly in cost, steps, and editing habits.</p>
     </div>
 
     <section class="card blogSection">
