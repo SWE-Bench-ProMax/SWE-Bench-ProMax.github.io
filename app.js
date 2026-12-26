@@ -91,6 +91,11 @@ const tabs = {
   about: "About",
 };
 function route() {
+  const url = new URL(location.href);
+  if (url.searchParams.has("v")) {
+    url.searchParams.delete("v");
+    history.replaceState(history.state, "", url);
+  }
   let [a, b, config] = location.hash.slice(1).split("/");
   v = a === "v1" ? a : "v2";
   V2 = v === "v2";
@@ -180,7 +185,7 @@ function ranking() {
     "Explore",
   ];
   $("#ranking").innerHTML =
-    `<div class="sub"><h3>Model rankings</h3><small>${V2 ? "Bar scale 0–50% · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, i) => (i === 4 ? "<th>Explore</th>" : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`)).join("")}</tr></thead><tbody>${[
+    `<div class="sub"><h3>Model rankings</h3><small>${V2 ? "Bar scale 0–100% · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, i) => (i === 4 ? "<th>Explore</th>" : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`)).join("")}</tr></thead><tbody>${[
       ...rows,
     ]
       .sort(
@@ -196,7 +201,7 @@ function ranking() {
       )
       .map(
         ([i, e, c, p], j) =>
-          `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b>${V2 ? `<span class="sd"> ± ${configs[configKey(i, e)].sd_pct}</span>` : ""}</td><td class="actionText">${configKey(i, e) >= 0 ? "Trajectories" : "Results"} →</td></tr>`,
+          `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${V2 ? p : 2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b>${V2 ? `<span class="sd"> ± ${configs[configKey(i, e)].sd_pct}</span>` : ""}</td><td class="actionText">${configKey(i, e) >= 0 ? "Trajectories" : "Results"} →</td></tr>`,
       )
       .join("")}</tbody></table></div>`;
 }
@@ -209,7 +214,9 @@ function chart() {
       R = w - 26,
       B = h - 53,
       T = 42;
-    const X = (c) => L + (R - L) * (V2 ? c / 25 : Math.log1p(c / 0.1) / Math.log1p(50));
+    const offset = V2 ? 0.8 : 0.1;
+    const X = (c) =>
+      L + (R - L) * Math.log1p(c / offset) / Math.log1p((V2 ? 26 : 5) / offset);
     let Y = (p) => B - ((B - T) * (p - (V2 ? 20 : 15))) / (V2 ? 20 : 30);
     let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" font-family="Inter,Arial,sans-serif" font-size="12" fill="#70757d"><rect width="100%" height="100%" fill="white"/>`;
     const line = (x, y, u, z, stroke = "#e6e7e8", dash = "4 4") =>
@@ -236,7 +243,9 @@ function chart() {
           y === (V2 ? 20 : 15) ? "none" : "4 4",
         ) + txt(L - 10, Y(y) + 4, y + "%", "end");
     for (let x of V2
-      ? [0, 5, 10, 15, 20, 25]
+      ? small
+        ? [0, 0.5, 2, 5, 25]
+        : [0, 0.5, 1, 2, 5, 10, 25]
       : small
         ? [0, 0.2, 1, 5]
         : [0, 0.1, 0.2, 0.5, 1, 2, 5])
@@ -328,7 +337,7 @@ function chart() {
       }
       for (let d = 60; d < h; d += 24)
         options.push([0, d], [0, -d], [-width * 0.7, d], [width * 0.7, d]);
-      // On the linear axis, several low-cost configurations cluster together.
+      // Try more positions for clustered points.
       if (V2)
         for (let dx = width; dx < w; dx += width / 2)
           for (let dy = 0; dy < h; dy += height + 4)
@@ -627,7 +636,7 @@ async function copyText(button, value) {
   setTimeout(() => (button.textContent = label), 1800);
 }
 function copyRun(button) {
-  copyText(button, "https://swe-bench-promax.github.io/?v=6#v2/runs");
+  copyText(button, "https://swe-bench-promax.github.io/#v2/runs");
 }
 async function loadPatch(section, i, k, n) {
   const panel = section.querySelector("div");
@@ -732,7 +741,7 @@ const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
 }`;
 function about() {
   $("#content").innerHTML =
-    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The V2 cost axis is linear. V1 uses a shifted log scale. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. Use the cache selector to switch between ideal and actual cache costs in the chart and rankings. Both use standard API rates across all 240 runs per configuration.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
+    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. Use the cache selector to switch between ideal and actual cache costs in the chart and rankings. Both use standard API rates across all 240 runs per configuration.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p></section>`;
 }
 onhashchange = route;
 route();
