@@ -573,8 +573,7 @@ body:has(dialog[open]) {
   .hero p {
     font-size: 14px;
   }
-  .legend,
-  .meter {
+  .legend {
     display: none;
   }
   .stats {
@@ -1003,9 +1002,15 @@ article:has(#trajectory) > .sub button {
   #ranking.v2 td:last-child {
     grid-column: 3;
   }
+  #ranking.v2 tbody tr {
+    position: relative;
+    padding-bottom: 26px;
+  }
   #ranking.v2 .meter {
-    width: 52px;
-    margin-right: 6px;
+    position: absolute;
+    inset: auto 10px 10px;
+    width: auto;
+    margin: 0;
   }
   .taskList td:last-child {
     grid-column: 1 / -1;
