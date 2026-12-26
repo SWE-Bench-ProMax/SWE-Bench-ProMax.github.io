@@ -179,7 +179,7 @@ function route() {
     link(repoUrl, logo("github") + "<span>GitHub</span>");
   $("footer").innerHTML =
     "<b>SWE-Bench-ProMax</b>" +
-    `<a href="#${v}/about/citation">Cite</a>` +
+    `<a href="#${v}/${page === "overview" ? "overview" : "about"}/citation">Cite</a>` +
     link(paper, "Paper") +
     link(hf, "Hugging Face") +
     link(repoUrl, "GitHub") +
@@ -200,7 +200,7 @@ function route() {
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${page === "about" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${citation()}`;
     compare();
   } else if (page === "about") about();
   else {
@@ -211,7 +211,7 @@ function route() {
     }
   }
   scrollTo(0, 0);
-  if (page === "about" && config === "citation")
+  if ((overview || page === "about") && config === "citation")
     $("#citation").scrollIntoView();
 }
 function toggleMenu() {
@@ -872,6 +872,9 @@ const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2608.09802},
 }`;
+function citation() {
+  return `<section id="citation"><div class="sectionHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section>`;
+}
 function about() {
   const example = tasks.v2.find(t => t.id === "cli__cli-c_0c2eea6");
   $("#content").innerHTML =
@@ -892,7 +895,7 @@ function about() {
     <h3>Run data</h3>
     <p>For V2.0.1, each model configuration runs all 80 tasks three times with mini-swe-agent 2.4.6. The pass rate is the mean of the three rounds. The distribution shows how many tasks passed zero, one, two or three times.</p>
     <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p>
-    <section id="citation"><div class="sectionHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section></section>`;
+    ${citation()}</section>`;
 }
 onhashchange = route;
 route();

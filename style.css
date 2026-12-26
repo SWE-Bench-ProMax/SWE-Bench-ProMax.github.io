@@ -756,9 +756,10 @@ td .modelName {
   scroll-margin-top: 20px;
 }
 #citation p {
-  margin-bottom: 12px;
+  margin: 12px 0;
 }
 #citation a {
+  color: var(--accent);
   display: inline;
   white-space: normal;
 }
