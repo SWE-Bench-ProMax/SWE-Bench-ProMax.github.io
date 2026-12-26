@@ -89,6 +89,7 @@ const tabs = {
   overview: "Overview",
   tasks: "Task explorer",
   runs: "Runs",
+  blog: "Blog",
   about: "About",
 };
 // Save the list entry before following a run. Native links also support opening
@@ -175,7 +176,7 @@ function route() {
     .join("");
   $("aside").innerHTML =
     link(paper, I.FileText + "Paper") +
-    link(page === "about" ? hf : hf + "/viewer/" + v, logo("huggingface-color") + "Dataset") +
+    link(page === "about" || page === "blog" ? hf : hf + "/viewer/" + v, logo("huggingface-color") + "Dataset") +
     link(repoUrl, logo("github") + "<span>GitHub</span>");
   $("footer").innerHTML =
     "<b>SWE-Bench-ProMax</b>" +
@@ -197,12 +198,13 @@ function route() {
     (overview
       ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p>${stats}<div class="downloads">${logo("huggingface-color")}${link(trajectoryDataset, "Download all V2 trajectories on Hugging Face")}</div></div></section>`
       : "") +
-    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${page === "about" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
+    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${page === "about" || page === "blog" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
       `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${citation(true)}`;
     compare();
   } else if (page === "about") about();
+  else if (page === "blog") renderBlog();
   else {
     explore();
     if (history.state?.snapshot) {

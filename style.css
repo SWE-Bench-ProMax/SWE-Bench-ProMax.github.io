@@ -1146,3 +1146,163 @@ article:has(.outcome) > .sub button {
  .filters .control:has([aria-label="All efforts"]),
  .filters .control:has([aria-label="All outcomes"]) {grid-column:2/4}
 }
+
+/* ---- Interactive Analysis Blog ---- */
+.blogWrap { display: flex; flex-direction: column; gap: 22px; padding-bottom: 32px; }
+.blogHero { padding: 30px 32px; background: linear-gradient(135deg, #ffffff 0%, #f7faff 100%); }
+.blogKicker { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; color: #195bce; margin-bottom: 8px; }
+.blogHero h1 { font-size: 28px; line-height: 1.24; letter-spacing: -0.02em; margin: 0 0 12px; color: #0f172a; }
+.blogLead { font-size: 15.5px; line-height: 1.65; color: #475569; margin: 0 0 20px; max-width: 820px; }
+.blogStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-top: 16px; border-top: 1px solid #e6ebf4; }
+.blogStats div { display: flex; flex-direction: column; gap: 2px; }
+.blogStats b { font-size: 22px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; }
+.blogStats span { font-size: 12px; color: #64748b; }
+
+.blogSection { padding: 26px 28px; }
+.blogSecHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.blogSecHead h2 { font-size: 19px; margin: 0 0 6px; color: #0f172a; letter-spacing: -0.01em; }
+.blogSecHead p { font-size: 13.5px; color: #64748b; margin: 0; max-width: 720px; line-height: 1.55; }
+
+.segToggle { display: inline-flex; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 9px; padding: 3px; gap: 2px; flex-shrink: 0; }
+.segToggle button { position: relative; border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #64748b; cursor: pointer; transition: all 0.15s ease; }
+.segToggle button.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(15,23,42,0.08); }
+.segToggle button.active:after { display: none; content: none; }
+
+.blogChips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.modelChip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid #e2e8f0; background: #ffffff; font-size: 12.5px; font-weight: 550; color: #334155; cursor: pointer; transition: all 0.16s ease; }
+.modelChip i { width: 9px; height: 9px; border-radius: 50%; background: var(--cc); display: inline-block; flex-shrink: 0; }
+.modelChip.focused, .modelChip:hover { border-color: var(--cc); color: #0f172a; background: #f8fafc; box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc) 18%, transparent); }
+.modelChip.pinned { border-color: var(--cc); font-weight: 700; }
+.modelChip.dimmed { opacity: 0.42; }
+.modelChip.dimmed i { background: #94a3b8; }
+
+.blogReadout { min-height: 36px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 13px; border-radius: 9px; background: #f8fafc; border: 1px solid #e7edf5; font-size: 13px; color: #475569; margin-bottom: 12px; }
+.roSwatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+.blogChartBox { width: 100%; overflow-x: auto; }
+.blogChartBox svg.blogSvg { display: block; width: 100%; height: auto; user-select: none; }
+.stepCurve { cursor: pointer; }
+.stepCurve .stepLine { stroke-width: 2.1; opacity: 0.84; transition: stroke 0.18s ease, stroke-width 0.18s ease, opacity 0.18s ease; }
+.stepCurve .stepArea { opacity: 0; transition: opacity 0.18s ease; }
+.stepCurve .stepMedLine, .stepCurve .stepMedDot { opacity: 0; transition: opacity 0.18s ease; }
+.blogSvg.hasFocus .stepCurve:not(.focused) .stepLine { stroke: #cbd5e1 !important; stroke-width: 1.3; opacity: 0.45; }
+.stepCurve.focused .stepLine { stroke-width: 3.3; opacity: 1; }
+.stepCurve.focused .stepArea { opacity: 0.14; }
+.stepCurve.focused .stepMedLine, .stepCurve.focused .stepMedDot { opacity: 1; }
+
+.dnaNode { cursor: pointer; transition: opacity 0.18s ease; }
+.dnaNode .dnaDot, .dnaNode .dnaLabel, .dnaNode .dnaHalo { transition: all 0.18s ease; }
+.blogSvg.hasFocus .dnaNode:not(.focused) { opacity: 0.35; }
+.blogSvg.hasFocus .dnaNode:not(.focused) .dnaDot { fill: #cbd5e1; }
+.blogSvg.hasFocus .dnaNode:not(.focused) .dnaLabel { fill: #94a3b8; }
+.dnaNode.focused .dnaHalo { opacity: 0.22; }
+.dnaNode.focused .dnaDot { fill-opacity: 1; stroke-width: 2.6; }
+
+.blogTakeaways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.personaCard { padding: 15px 16px; border-radius: 10px; background: #fafbfd; border: 1px solid #e6ebf4; border-top: 3px solid var(--pcol); }
+.personaCard h4 { font-size: 13.5px; margin: 0 0 6px; color: #0f172a; }
+.personaCard p { font-size: 13px; line-height: 1.55; color: #475569; margin: 0; }
+
+.blogNote { font-size: 13.5px; line-height: 1.62; color: #475569; margin: 14px 0 0; padding: 13px 16px; background: #f8fafc; border-left: 3px solid #cbd5e1; border-radius: 0 8px 8px 0; }
+.blogNote p { margin: 0; }
+.blogNote p + p { margin-top: 9px; }
+
+.workLegend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.workLegBtn { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 12.5px; font-weight: 550; color: #334155; cursor: pointer; transition: all 0.15s ease; }
+.workLegBtn i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+.workLegBtn.focused, .workLegBtn:hover { border-color: #94a3b8; background: #f8fafc; color: #0f172a; }
+.workLegBtn.dimmed { opacity: 0.4; }
+
+.workWrap { overflow-x: auto; }
+.workTable { display: flex; flex-direction: column; gap: 6px; min-width: 680px; }
+.workHead, .workRow { display: grid; grid-template-columns: 220px minmax(260px, 1fr) 86px 108px 94px; align-items: center; gap: 12px; }
+.workHead { padding: 4px 10px 6px; font-size: 12px; font-weight: 600; color: #64748b; border-bottom: 1px solid #e6ebf4; }
+.workHead > div:nth-child(n+3) { text-align: right; }
+.workRow { padding: 7px 10px; border-radius: 8px; cursor: pointer; transition: opacity 0.16s ease, background 0.16s ease; }
+.workRow:hover, .workRow.focused { background: #f6f8fe; }
+.workTable.hasRowFocus .workRow:not(.focused) { opacity: 0.3; }
+.workModel { display: flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; color: #1e293b; }
+.workBar { display: flex; height: 24px; border-radius: 6px; overflow: hidden; background: #f1f5f9; }
+.workSeg { display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 650; color: #fff; overflow: hidden; white-space: nowrap; transition: opacity 0.16s ease; font-variant-numeric: tabular-nums; }
+.workSeg[data-cat="other"] { color: #475569; }
+.workTable.hasCatFocus .workSeg:not(.focused) { opacity: 0.22; }
+.workNum { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: #475569; font-weight: 500; }
+.workNum.isHi { color: #0f172a; font-weight: 700; }
+
+.blogHeatWrap { overflow-x: auto; }
+.heatTable { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 13px; }
+.heatTable th { padding: 8px 6px; text-align: center; font-weight: 600; color: #1e293b; cursor: pointer; border-radius: 6px; transition: opacity 0.15s ease, background 0.15s ease; }
+.heatTable th.heatModelCol { text-align: left; padding-left: 10px; cursor: default; }
+.heatTable th small { display: block; font-size: 11px; font-weight: 450; color: #64748b; margin-top: 2px; }
+.heatModelCell { display: flex; align-items: center; gap: 7px; padding: 8px 10px; white-space: nowrap; cursor: pointer; border-radius: 6px; transition: opacity 0.15s ease, background 0.15s ease; }
+.heatCell, .heatOverall { text-align: center; padding: 9px 6px; border-radius: 6px; font-variant-numeric: tabular-nums; font-weight: 550; cursor: pointer; transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
+.heatCell.isBest { font-weight: 750; box-shadow: inset 0 0 0 1.5px rgba(15,23,42,0.22); }
+.heatOverall { background: #f8fafc; color: #0f172a; }
+.heatTable.hasFocus .heatCell:not(.focused),
+.heatTable.hasFocus .heatOverall:not(.focused),
+.heatTable.hasFocus .heatModelCell:not(.focused),
+.heatTable.hasFocus .heatColHead:not(.focused) { opacity: 0.28; }
+.heatCell.exact, .heatOverall.exact { box-shadow: inset 0 0 0 2px #0f172a; }
+
+.blogProseCols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 20px; }
+.blogProseCols.blogProseThree { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.blogProseCols h4 { font-size: 14.5px; margin: 0 0 8px; color: #0f172a; }
+.blogProseCols p { font-size: 13.5px; line-height: 1.62; color: #475569; margin: 0; }
+.blogProseCols p + p { margin-top: 9px; }
+
+.blogFooterNote { padding: 20px 26px; }
+.blogFooterNote h3 { font-size: 16px; margin: 0 0 6px; color: #0f172a; }
+.blogFooterNote p { font-size: 14px; color: #475569; margin: 0; line-height: 1.6; }
+
+.defTableWrap { overflow-x: auto; }
+.defTable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.defTable th { text-align: left; padding: 9px 10px; font-size: 12px; font-weight: 600; color: #64748b; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+.defTable th.numHead { text-align: right; }
+.defTable td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; color: #334155; }
+.defTable tbody tr:last-child td { border-bottom: 0; }
+.defTable tbody tr:hover { background: #f8fafc; }
+.defRank { font-weight: 700; color: #94a3b8; width: 28px; }
+.defModel { display: flex; align-items: center; gap: 8px; white-space: nowrap; color: #0f172a; }
+.defTag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; margin-left: 2px; }
+.defTag.isValue { background: #f3e8ff; color: #6d28d9; }
+.defTag.isFast { background: #ffedd5; color: #c2410c; }
+.defScoreWrap { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.defBarTrack { width: 96px; height: 8px; border-radius: 999px; background: #eef2f7; overflow: hidden; flex-shrink: 0; }
+.defBarFill { height: 100%; border-radius: 999px; }
+.defSd { font-size: 12px; color: #64748b; }
+.defNum { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.defNum.isHi { color: #0f172a; font-weight: 700; }
+.defDelta { text-align: right; white-space: nowrap; }
+.deltaPill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.deltaPill.isUp { background: #dcfce7; color: #166534; }
+.deltaPill.isDown { background: #fee2e2; color: #b91c1c; }
+.deltaMuted { font-size: 12px; color: #94a3b8; }
+
+.gptLegend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 12.5px; color: #475569; margin-bottom: 10px; }
+.gptLegend span { display: inline-flex; align-items: center; gap: 6px; }
+.gptLegend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.gptStatRight { margin-left: auto; font-variant-numeric: tabular-nums; color: #334155; }
+.gptStatRight b { color: #b91c1c; }
+
+.gptDotGrp { cursor: pointer; transition: opacity 0.16s ease; }
+.gptDotGrp .gptDrop, .gptDotGrp .gptHalo { opacity: 0; transition: opacity 0.16s ease; }
+.blogSvg.hasFocus .gptDotGrp:not(.focused) { opacity: 0.22; }
+.gptDotGrp.focused .gptDrop { opacity: 0.9; }
+.gptDotGrp.focused .gptHalo { opacity: 0.2; }
+.gptDotGrp.focused .gptDot { fill-opacity: 1; }
+
+.caseList { display: flex; flex-direction: column; gap: 10px; }
+.caseItem { padding: 12px 14px; border-radius: 9px; border: 1px solid #e6ebf4; background: #f8fafc; }
+.caseHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 13px; color: #0f172a; }
+.caseHead span { font-size: 11.5px; color: #64748b; font-weight: 550; }
+.caseItem p { font-size: 12.8px; line-height: 1.55; color: #475569; margin: 0 0 7px; }
+.caseLinks { display: flex; gap: 14px; font-size: 12.5px; font-weight: 550; }
+.caseLinks a { color: var(--accent); text-decoration: none; }
+.caseLinks a:hover { text-decoration: underline; }
+
+@media (max-width: 780px) {
+  .blogHero, .blogSection { padding: 18px; }
+  .blogHero h1 { font-size: 22px; }
+  .blogStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .blogTakeaways, .blogProseCols, .blogProseCols.blogProseThree, .scaleGrid { grid-template-columns: 1fr; }
+}
