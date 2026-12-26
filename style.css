@@ -961,7 +961,7 @@ article:has(#trajectory) > .sub {
 article:has(#trajectory) > .sub button {
   flex-shrink: 0;
 }
-@media (max-width: 760px) {
+@media (max-width: 1120px) {
   #ranking.v2 table, .taskList table {
     table-layout: fixed;
     white-space: normal;
@@ -1001,7 +1001,7 @@ article:has(#trajectory) > .sub button {
     content: " / task";
   }
   #ranking.v2 td:last-child {
-    grid-column: 1 / -1;
+    grid-column: 3;
   }
   #ranking.v2 .meter {
     width: 52px;
@@ -1034,11 +1034,46 @@ article:has(#trajectory) > .sub button {
     font-size: 11px;
   }
 }
-@media (max-width: 760px) {
-  .tools .price {
-    order: 1;
-    margin-left: 0;
-    height: 37px;
-    font-size: 13px;
-  }
+.stats.scope {margin-top:8px;flex-wrap:wrap}
+.stats a {color:var(--accent)}
+#ranking.v2 :is(td,th) {padding-inline:12px}
+@media(max-width:1120px) {
+  #ranking.v2 :is(td,th) {padding-inline:0}
+  #ranking.v2 td:nth-child(6) {grid-column:1/3;color:var(--muted)}
+  #ranking.v2 td:nth-child(6)::after {content:" avg. steps"}
+  #ranking.v2 td:last-child {grid-column:3}
+}
+.runSort,.traceTabs {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:13px;color:var(--muted)}
+.runSort button,.traceTabs button {font-size:12px;padding:6px 9px;height:auto}
+.traceTabs [aria-pressed=true] {color:var(--accent);background:#eef3ff;border-color:#cad8fc}
+.group {margin-bottom:9px;overflow:hidden}
+.group summary,.trial {display:grid;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;font-size:13px}
+.group summary {grid-template-columns:auto 1fr auto}
+.group summary small {display:block;margin-top:4px;overflow-wrap:anywhere}
+.group summary b {font-size:14px;overflow-wrap:anywhere}
+.group summary::-webkit-details-marker {display:none}
+.group[open] summary svg {transform:rotate(90deg)}
+.trial {grid-template-columns:2fr 1fr 1fr 70px auto;width:100%;text-align:left;height:auto;border:none;border-top:1px solid var(--line);border-radius:0;box-shadow:none;color:var(--muted);white-space:normal}
+.trial b,.trial svg {color:var(--accent)}
+.trial:hover,.group summary:hover,.group[open] summary {background:#f6f8fe}
+.trial .status {text-align:center}
+.outcome .status {box-shadow:inset 0 0 0 1px currentColor}
+.outcome:hover .status {text-decoration:underline}
+#trajectory {scroll-margin-top:58px;min-height:58vh}
+.conversation {height:48vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.conversation section {padding:14px;border-bottom:1px solid var(--line);content-visibility:auto;contain-intrinsic-size:auto 160px}
+.conversation b {font-size:12px;color:var(--muted)}
+.conversation .command,.conversation .assistant {background:#f3f6ff}
+.conversation .command b,.conversation .assistant b {color:var(--accent)}
+.conversation pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;font:12px/1.55 monospace}
+.patch select {max-width:100%}
+@media(max-width:650px) {
+ .group summary,.trial {padding:12px;gap:8px;font-size:12px}
+ .trial {grid-template-columns:1fr auto auto}
+ .trial b {grid-column:1/-1}
+ .trial svg {display:none}
+ .traceHead {flex-wrap:wrap}
+ .group summary {grid-template-columns:auto minmax(0,1fr) auto}
+ .runSort {gap:4px}
+ .runSort button {padding:5px}
 }

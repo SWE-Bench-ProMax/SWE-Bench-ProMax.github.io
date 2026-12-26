@@ -35,13 +35,13 @@ const models = {
   ],
 };
 // V2 summaries come from the release. The V1 table comes from the paper.
-let price = "ideal_cost_usd";
+
 const scores = {
   get v2() {
     return configs.map((cfg, k) => [
       models.v2.findIndex((m) => m[0] === cfg.model),
       level(k),
-      cfg[price],
+      cfg.ideal_cost_usd,
       cfg.mean_pct,
     ]);
   },
@@ -96,14 +96,19 @@ function route() {
     url.searchParams.delete("v");
     history.replaceState(history.state, "", url);
   }
-  let [a, b, config] = location.hash.slice(1).split("/");
+  let [a, b, config, task, trial] = location.hash.slice(1).split("/");
   v = a === "v1" ? a : "v2";
   V2 = v === "v2";
   page = Object.hasOwn(tabs, b) ? b : "overview";
+  if (!V2 && sort === 5) { sort = 3; rankDir = -1; }
   listSort = "";
   list = tasks[v];
   selected = models[v].map((_, i) => i);
   q = languageFilter = model = effort = round = result = "";
+  if (V2 && page === "runs" && indices.some(k => String(k) === config)) {
+    model = runModel(Number(config));
+    effort = level(Number(config));
+  }
   num = 0;
   dialog.close();
   tip.hidden = true;
@@ -125,19 +130,21 @@ function route() {
     link(repoUrl, "GitHub") +
     link("mailto:yuling.shi@sjtu.edu.cn", "Contact");
   let version = `<label class="control">${I.Database} Dataset <strong>${v.toUpperCase()}</strong>${I.ChevronDown}<select aria-label="Dataset version" onchange="location.hash=this.value+'/${page}'"><option value="v2">V2</option><option value="v1" ${V2 ? "" : "selected"}>V1</option></select></label>`;
-  let stats = `<a href="#${v}/tasks">${I.Boxes}${list.length} tasks</a> <i></i>${I.FolderGit2}${unique(list.map((t) => t.repo)).length} repositories <i></i>${I.CodeXml}7 languages`;
+  let stats = `<div class="stats">${I.Boxes}<b>${tasks.v1.length + tasks.v2.length} tasks</b> · <a href="#v1/tasks">V1 · ${tasks.v1.length}</a> + <a href="#v2/tasks">V2 · ${tasks.v2.length}</a></div><div class="stats scope">${v.toUpperCase()} · ${list.length} tasks <i></i>${I.FolderGit2}${unique(list.map((t) => t.repo)).length} repositories <i></i>${I.CodeXml}7 languages</div>`;
   let overview = page === "overview";
   main.innerHTML =
     (overview
-      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p><div class="stats">${stats}</div></div></section>`
+      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on large-scale, cross-file refactoring across seven languages.</p>${stats}</div></section>`
       : "") +
-    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview && V2 ? `<label class="control price">${price === "ideal_cost_usd" ? "Ideal cache" : "Actual cache"}${I.ChevronDown}<select aria-label="Cache pricing" onchange="price=this.value;this.parentNode.firstChild.textContent=this.selectedOptions[0].text;compare()"><option value="ideal_cost_usd">Ideal cache</option><option value="actual_cost_usd" ${price === "actual_cost_usd" ? "selected" : ""}>Actual cache</option></select></label>` : ""}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
+    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
       `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>`;
     compare();
   } else if (page === "about") about();
   else explore();
+  if (V2 && page === "runs" && model && /^\d+$/.test(task) && /^[123]$/.test(trial) && list[Number(task)])
+    detail(Number(task), Number(config), Number(trial));
   scrollTo(0, 0);
   if (page === "about" && config === "citation")
     $("#citation").scrollIntoView();
@@ -162,7 +169,7 @@ function choose(i) {
 function compare() {
   $("#count").textContent = selected.length;
   $("#menu").innerHTML =
-    '<div>Compare models<button onclick="choose(-1)">Select all</button></div>' +
+    '<div>Compare models<button onclick="choose(-1)">' + (V2 && selected.length === models[v].length ? "Clear all" : "Select all") + '</button></div>' +
     models[v]
       .map(
         ([name, img], i) =>
@@ -172,7 +179,7 @@ function compare() {
   rows = scores[v]
     .filter((r) => selected.includes(r[0]))
     .sort((a, b) => a[2] - b[2])
-    .map((r, i, a) => [...r, a.slice(0, i).every((x) => x[3] < r[3])]);
+    .map((r, i, a) => [...r, a.slice(0, i).every((x) => x[3] < r[3]), V2 ? configs[configKey(r[0], r[1])].avg_steps : null]);
   chart();
   ranking();
 }
@@ -182,10 +189,11 @@ function ranking() {
     V2 ? "Reasoning effort" : "Agent",
     "Cost / task",
     V2 ? "Pass rate ± SD" : "Pass rate",
+    ...(V2 ? ["Avg. steps"] : []),
     "Explore",
   ];
   $("#ranking").innerHTML =
-    `<div class="sub"><h3>Model rankings</h3><small>${V2 ? "Bar scale 0–100% · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, i) => (i === 4 ? "<th>Explore</th>" : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`)).join("")}</tr></thead><tbody>${[
+    `<div class="sub"><h3>Model rankings</h3><small>${V2 ? "Bar scale 0–100% · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, index) => { const i = index === 4 ? 5 : index; return (name === "Explore" ? "<th>Explore</th>" : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`)}).join("")}</tr></thead><tbody>${[
       ...rows,
     ]
       .sort(
@@ -200,15 +208,15 @@ function ranking() {
               )),
       )
       .map(
-        ([i, e, c, p], j) =>
-          `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${V2 ? p : 2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b>${V2 ? `<span class="sd"> ± ${configs[configKey(i, e)].sd_pct}</span>` : ""}</td><td class="actionText">${configKey(i, e) >= 0 ? "Trajectories" : "Results"} →</td></tr>`,
+        ([i, e, c, p, , steps]) =>
+          `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${1 + rows.filter((r) => r[3] > p).length}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>$${c.toFixed(2)}</td><td><span class="meter"><i style="width:${V2 ? p : 2 * p}%;background:${models[v][i][2]}"></i></span><b>${p}%</b>${V2 ? `<span class="sd"> ± ${configs[configKey(i, e)].sd_pct}</span>` : ""}</td>${V2 ? `<td>${steps.toFixed(1)}</td>` : ""}<td class="actionText">${configKey(i, e) >= 0 ? "Trajectories" : "Results"} →</td></tr>`,
       )
       .join("")}</tbody></table></div>`;
 }
 function chart() {
   document.querySelectorAll(".chart").forEach((el) => {
     const w = el.clientWidth,
-      h = el.closest("dialog") ? Math.max(380, innerHeight - 210) : 320,
+      h = el.closest("dialog") ? Math.max(380, innerHeight - 210) : w < 460 ? 380 : 320,
       small = w < 730,
       L = 44,
       R = w - 26,
@@ -276,10 +284,10 @@ function chart() {
     for (let t of [...pts].sort((a, b) => b.f - a.f || b.p - a.p)) {
       let { x, y, name, color, f, p, c, e } = t;
       let label = small
-        ? String(rows.filter((r) => r[3] > p).length + 1)
+        ? name.replace("Claude ", "").replace("GPT-6.3 Astra", "Astra").replace("GPT-6 Luna", "Luna").replace("Gemini 4 Neon", "Neon").replace("DeepSeek-V4.1-Flash", "DeepSeek") + (V2 ? " · " + e : " · " + (e === "OpenHands" ? "OH" : "Mini"))
         : name;
       let width = small
-          ? 22
+          ? label.length * 6.3 + 9
           : Math.max(V2 ? 150 : 190, label.length * 7.2 + 12),
         height = small ? 19 : 37;
       let options = small
@@ -327,10 +335,10 @@ function chart() {
       } else if (V2) {
         const offsets = {
           4.2: [-5, -45],
-          3.49: [-5, -45],
-          3.4: [-10, 30],
-          3.78: [26, 5],
-          2.17: [-16, 26],
+          3.49: [-56, -52],
+          3.4: [-60, 52],
+          3.78: [54, 32],
+          2.17: [-60, 23],
           0.05: [30, -8],
         };
         if (offsets[c]) options.unshift(offsets[c]);
@@ -338,10 +346,10 @@ function chart() {
       for (let d = 60; d < h; d += 24)
         options.push([0, d], [0, -d], [-width * 0.7, d], [width * 0.7, d]);
       // Try more positions for clustered points.
-      if (V2)
+      if (V2 || small)
         for (let dx = width; dx < w; dx += width / 2)
           for (let dy = 0; dy < h; dy += height + 4)
-            options.push([dx, dy], [dx, -dy]);
+            options.push([dx, dy], [dx, -dy], [-dx, dy], [-dx, -dy]);
       for (let [dx, dy] of options) {
         let u = Math.min(w - width / 2 - 3, Math.max(L + width / 2, x + dx)),
           z = y + dy,
@@ -359,13 +367,13 @@ function chart() {
         if (Math.hypot(x - u, y - z) > (small ? 24 : 47))
           svg += line(x, y, u, z, "#bcc1c8", "none");
         svg +=
-          `<g stroke="white" stroke-width="4" paint-order="stroke" ${V2 ? "" : 'style="cursor:pointer"'} data-point="${pts.indexOf(t)}">` +
+          `<g stroke="white" stroke-width="4" paint-order="stroke" style="cursor:pointer" data-point="${pts.indexOf(t)}">` +
           txt(
             u,
             z + (small ? 4 : -3),
             label,
             "middle",
-            `font-weight="${f ? 680 : 550}" fill="${f ? color : "#424956"}" font-size="13"`,
+            `font-weight="${f ? 680 : 550}" fill="${f ? color : "#424956"}" font-size="${small ? 11 : 13}"`,
           ) +
           (small
             ? ""
@@ -382,9 +390,16 @@ function chart() {
     }
     pts.forEach(({ x, y, f, color, name, e, c, p }, j) => {
       let title = name + " · " + e + " · " + p + "% · $" + c.toFixed(2);
-      svg += `<g tabindex="0" role="${V2 ? "img" : "button"}" aria-label="${title}" data-point="${j}" ${V2 ? "" : 'style="cursor:pointer"'}><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="6.3" stroke-width="2.7" fill="${f ? color : "white"}" stroke="${f ? "white" : color}"/></g>`;
+      svg += `<g tabindex="0" role="button" aria-label="${title}" data-point="${j}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="6.3" stroke-width="2.7" fill="${f ? color : "white"}" stroke="${f ? "white" : color}"/></g>`;
     });
     el.innerHTML = svg + "</svg>";
+    // Keep the visible centers selectable even when touch targets overlap.
+    const dots = el.querySelectorAll("g[role=button]");
+    dots.forEach((g, j) => {
+      const point = pts[j];
+      const gap = Math.min(...pts.filter(t => t !== point).map(t => Math.hypot(t.x - point.x, t.y - point.y)));
+      g.firstChild.setAttribute("r", Math.min(12, gap * 0.6));
+    });
     el.querySelectorAll("[data-point]").forEach((g) => {
       let t = pts[g.dataset.point];
       g.onfocus = g.onmouseenter = () => {
@@ -411,12 +426,13 @@ function chart() {
           ) + "px";
         tip.style.top = Math.max(5, r.top - 70) + "px";
       };
-      if (!V2) {
-        g.onclick = () => openConfig(t.i, t.e);
-        g.onkeydown = (e) => {
-          if (e.key === "Enter") g.onclick();
-        };
-      }
+      g.onclick = () => openConfig(t.i, t.e);
+      g.onkeydown = (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          g.onclick();
+        }
+      };
       g.onblur = g.onmouseleave = () => (tip.hidden = true);
     });
   });
@@ -427,6 +443,8 @@ onresize = () => {
 onscroll = () => (tip.hidden = true);
 dialog.onclose = () => {
   if (dialog.open) return;
+  if (page === "runs" && location.hash.split("/").length === 5)
+    history.replaceState(null, "", location.hash.split("/").slice(0,3).join("/"));
   tip.hidden = true;
   document.body.append(tip);
   dialog.innerHTML = "";
@@ -450,8 +468,8 @@ const indices = configs.map((_, i) => i);
 const runModel = (k) => configs[k].model,
   level = (k) =>
     ({ medium: "Medium", high: "High", xhigh: "xhigh" })[configs[k].effort];
-const filter = (key, label, items) =>
-  `<label class="control"><span>${label}</span>${I.ChevronDown}<select aria-label="${label}" onchange="${key}=this.value;this.previousElementSibling.previousElementSibling.textContent=this.value||'${label}';num=0;show()"><option value="">${label}</option>${items.map((t) => "<option>" + t + "</option>").join("")}</select></label>`;
+const filter = (key, label, items, value = "") =>
+  `<label class="control"><span>${value || label}</span>${I.ChevronDown}<select aria-label="${label}" onchange="${key}=this.value;this.previousElementSibling.previousElementSibling.textContent=this.value||'${label}';num=0;show()"><option value="">${label}</option>${items.map((t) => (value === t ? "<option selected>" : "<option>") + t + "</option>").join("")}</select></label>`;
 function explore() {
   if (!V2 && page === "runs") {
     $("#content").innerHTML =
@@ -459,10 +477,10 @@ function explore() {
     return;
   }
   $("#content").innerHTML =
-    `<p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : "V2.0.1 · 9 configurations · 3 rounds each · mini-swe-agent 2.4.6. Select a run to inspect its trajectory and model patch."}</p>
+    `<p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : "V2.0.1 · 9 configurations · 3 rounds each · mini-swe-agent 2.4.6. Expand a task and select a run to view its trajectory and patch."}</p>
  <div class="filters">${!V2 || page === "runs" ? `<label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>` : ""}
  ${filter("languageFilter", "All languages", unique(list.map((t) => t.lang)).sort())}
- ${page === "runs" ? filter("model", "All models", runNames) + filter("effort", "All efforts", efforts) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
+ ${page === "runs" ? filter("model", "All models", runNames, model) + filter("effort", "All efforts", efforts, effort) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
  <button onclick="location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div><div id="configSummary"></div><div id="results"></div>`;
   show();
 }
@@ -473,7 +491,7 @@ function sortList(key) {
   show();
 }
 function listHeading(key) {
-  if ((!V2 || key !== "Files changed") && !["Observed time", "Model calls"].includes(key))
+  if (!V2 || key !== "Files changed")
     return `<th>${key}</th>`;
   const icon = listSort !== key ? I.ArrowUpDown : listDir === 1 ? I.ArrowUp : I.ArrowDown;
   return `<th><button onclick="sortList('${key}')">${key}${icon}</button></th>`;
@@ -505,7 +523,7 @@ function show() {
       (c, k) => runModel(k) === model && level(k) === effort,
     );
     $("#configSummary").innerHTML = cfg
-      ? `<div class="configSummary"><b>All 240 runs</b><span>Pass@3 · ${cfg.pass_at_3_pct}%</span><span>Passed all 3 · ${cfg.pass_all_3_pct}%</span><span>Avg. steps · ${cfg.avg_steps}</span><span>Ideal cache · $${cfg.ideal_cost_usd.toFixed(2)}</span><span>Actual cache · $${cfg.actual_cost_usd.toFixed(2)}</span></div>`
+      ? `<div class="configSummary"><b>All 240 runs</b><span>Pass@3 · ${cfg.pass_at_3_pct}%</span><span>Passed all 3 · ${cfg.pass_all_3_pct}%</span><span>Avg. steps · ${cfg.avg_steps}</span><span>Cost / task · $${cfg.ideal_cost_usd.toFixed(2)}</span></div>`
       : "";
   }
 
@@ -529,27 +547,33 @@ function show() {
       return listDir * (x - y);
     });
   }
+  const groups = new Map();
+  if (runs) {
+    for (const {row, r} of filtered) {
+      if (!groups.has(row)) groups.set(row, []);
+      groups.get(row).push(r);
+    }
+  }
+  const items = runs ? [...groups.keys()].map(i => list[i]) : filtered;
+  const start = num * 15, total = items.length, pages = Math.ceil(total / 15);
+  const passed = runs ? filtered.filter(t => t.r[2]).length : 0;
+  const count = filtered.length;
+  const slice = items.slice(start, start + 15);
+  const summary = runs
+    ? `${total} tasks · ${count.toLocaleString()} runs${count ? " · " + passed + " passed (" + (100 * passed / count).toFixed(2) + "%)" : ""}`
+    : `${total} tasks`;
+  const body = runs
+    ? `<div class="runSort">Sort by <button onclick="listSort='';num=0;show()">Task</button>${["Model calls", "Observed time"].map(key => `<button onclick="sortList('${key}')">${key}${listSort !== key ? I.ArrowUpDown : listDir === 1 ? I.ArrowUp : I.ArrowDown}</button>`).join("")}</div>` +
+      slice.map(t => runGroup(t, groups.get(t.row))).join("")
+    : `<div class="card scroll"><table><thead><tr>${["Repository / Task", "Language", "Files changed", "Description"].map(listHeading).join("")}</tr></thead><tbody>${slice.map(t =>
+      `<tr class="click" onclick="detail(${t.row},-1,0)"><td><button>${esc(t.repo)}</button><small>${esc(t.id)}</small></td><td>${t.lang}</td><td>${t.files}</td><td><div class="clip">${esc(t.text.slice(0, 240))}</div></td></tr>`).join("")}</tbody></table></div>`;
   $("#results").classList.toggle("taskList", V2 && !runs);
-  let start = num * 15,
-    total = filtered.length,
-    passed = runs ? filtered.filter((t) => t.r[2]).length : 0;
   $("#results").innerHTML =
-    `<div class="sub"><b>${total.toLocaleString()} ${runs ? "runs" : "tasks"}${runs && total ? " · " + passed + " passed (" + ((100 * passed) / total).toFixed(2) + "%)" : ""}</b>${runs ? "<small>Reference patches passed all 2,160 evaluations</small>" : ""}</div><div class="card scroll"><table><thead><tr>${(runs ? ["Task", "Model", "Effort", "Round", "Model calls", "Observed time", "Result", "Trajectory"] : ["Repository / Task", "Language", "Files changed", "Description"]).map(listHeading).join("")}</tr></thead><tbody>${filtered
-      .slice(start, start + 15)
-      .map((t) => {
-        let id = esc(t.id),
-          r = t.r;
-        return (
-          `<tr class="click" onclick="detail(${t.row},${r ? r[0] : -1},${r ? r[1] : 0})"><td><button>${esc(t.repo)}</button><small>${id}</small></td>` +
-          (runs
-            ? `<td>${runModel(r[0])}</td><td>${level(r[0])}</td><td>${r[1]}</td><td>${r[4]}</td><td>${r[3] === null ? "—" : Math.round(r[3]) + "s"}</td><td>${badge(r[2])}</td><td class="actionText">View steps →</td>`
-            : `<td>${t.lang}</td><td>${t.files}</td><td><div class="clip">${esc(t.text.slice(0, 240))}</div></td>`) +
-          "</tr>"
-        );
-      })
-      .join(
-        "",
-      )}</tbody></table>${total ? "" : '<p class="empty">No matches. Try removing a filter.</p>'}</div><div class="pager"><button aria-label="Previous page" ${num ? "" : "disabled"} onclick="num--;show();scrollTo(0,0)">${I.ChevronLeft}</button>${total ? start + 1 : 0}–${Math.min(total, start + 15)} of ${total}${runs && total ? `<label>Page <input type="number" min="1" max="${Math.ceil(total/15)}" aria-label="Page number" value="${num+1}" onchange="jumpPage(this)" onkeydown="if(event.key==='Enter')this.blur()"> / ${Math.ceil(total/15)}</label>` : ""}<button aria-label="Next page" ${start + 15 >= total ? "disabled" : ""} onclick="num++;show();scrollTo(0,0)">${I.ChevronRight}</button></div>`;
+    `<div class="sub"><b>${summary}</b>${runs ? "<small>Reference patches passed all 2,160 evaluations</small>" : ""}</div>${body}${total ? "" : '<p class="empty">No matches. Try removing a filter.</p>'}<div class="pager"><button aria-label="Previous page" ${num ? "" : "disabled"} onclick="num--;show();scrollTo(0,0)">${I.ChevronLeft}</button>${total ? start + 1 : 0}–${Math.min(total, start + 15)} of ${total}${runs && total ? `<label>Page <input type="number" min="1" max="${pages}" aria-label="Page number" value="${num+1}" onchange="jumpPage(this)" onkeydown="if(event.key==='Enter')this.blur()"> / ${pages}</label>` : ""}<button aria-label="Next page" ${start + 15 >= total ? "disabled" : ""} onclick="num++;show();scrollTo(0,0)">${I.ChevronRight}</button></div>`;
+}
+function runGroup(t, runs) {
+  return `<details class="card group"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span>${runs.filter(r => r[2]).length} / ${runs.length} passed</span></summary>${runs.map(([k,n,p,time,calls]) =>
+    `<button class="trial" onclick="detail(${t.row},${k},${n})"><b>${runModel(k)} · ${level(k)}</b><span>Round ${n}</span><span>${calls} calls · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</button>`).join("")}</details>`;
 }
 function badge(p) {
   return (
@@ -560,17 +584,18 @@ function badge(p) {
     "</span>"
   );
 }
-function detail(i, k, n) {
+function detail(i, k, n, focusTrace = false) {
   let t = list[i];
   let run = t.runs.find((r) => r[0] === k && r[1] === n);
   pop(
     esc(t.repo),
     `<small>${esc(t.id)} · ${t.lang} · ${t.files} files</small><p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} &nbsp; ${link(hf + "/viewer/" + v + "/test?row=" + i, "Dataset row")}</p>` +
+      (V2 ? `<details class="patch" ontoggle="if(this.open)loadPatch(this,${i},-1,0)"><summary>Reference patch · ${t.files} files</summary><div></div></details>` : "") +
       (run
         ? `<p>${badge(run[2])} ${runModel(k)} · ${level(k)} · Round ${n} · ${run[4]} model calls ${run[3] === null ? "" : "· " + run[3] + "s observed"}</p><details class="patch" ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details>`
         : "") +
       (V2
-        ? `<h4>Run outcomes · Select a round to view its trajectory</h4><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th></tr></thead><tbody>${indices
+        ? `<h4>Run outcomes</h4><small>Open a Passed or Failed result to see the trajectory and model patch.</small><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th></tr></thead><tbody>${indices
             .map(
               (j) =>
                 `<tr class="${j === k ? "selectedRun" : ""}"><td>${runModel(j)}</td><td>${level(j)}</td>${[
@@ -581,7 +606,7 @@ function detail(i, k, n) {
                     return (
                       "<td>" +
                       (r
-                        ? `<button onclick="detail(${i},${j},${b})">${badge(r[2])}</button>`
+                        ? `<button class="outcome" aria-label="${runModel(j)} ${level(j)} round ${b}, ${r[2] ? "passed" : "failed"}, view trajectory" onclick="detail(${i},${j},${b},true)">${badge(r[2])}</button>`
                         : "—") +
                       "</td>"
                     );
@@ -593,7 +618,10 @@ function detail(i, k, n) {
       (run ? '<section id="trajectory"></section>' : "") +
       `<h4>Task description</h4><div class="description">${esc(t.text)}</div>`,
   );
-  if (run) trajectory(i, k, n);
+  if (run) {
+    trajectory(i, k, n);
+    if (focusTrace) $("#trajectory").scrollIntoView({block:"start"});
+  }
 }
 function configKey(i, e) {
   if (!V2) return -1;
@@ -605,7 +633,7 @@ function openConfig(i, e) {
   tip.hidden = true;
   const k = configKey(i, e);
   if (k >= 0) {
-    location.hash = "v2/runs";
+    location.hash = "v2/runs/" + k;
     return;
   }
   const [name, img] = models[v][i];
@@ -635,19 +663,17 @@ async function copyText(button, value) {
   }
   setTimeout(() => (button.textContent = label), 1800);
 }
-function copyRun(button) {
-  copyText(button, "https://swe-bench-promax.github.io/#v2/runs");
+async function readCompressed(path) {
+  const res = await fetch(path + "?v=202");
+  if (!res.ok) throw Error(res.status);
+  return new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text();
 }
 async function loadPatch(section, i, k, n) {
   const panel = section.querySelector("div");
   if (panel.childNodes.length) return;
   panel.textContent = "Loading patch…";
   try {
-    const res = await fetch(`patches/${i}/${k}-${n}.bin?v=201`);
-    if (!res.ok) throw Error(res.status);
-    const patch = await new Response(
-      res.body.pipeThrough(new DecompressionStream("gzip")),
-    ).text();
+    const patch = await readCompressed(k < 0 ? `reference/${i}/patch.bin` : `patches/${i}/${k}-${n}.bin`);
     if (!patch) {
       panel.textContent = "No changes submitted.";
       return;
@@ -689,6 +715,49 @@ async function loadPatch(section, i, k, n) {
   }
 }
 
+async function conversation(target, i, k, n) {
+  target.textContent = "Loading conversation…";
+  try {
+    const events = JSON.parse(await readCompressed(`logs/${i}/${k}-${n}.bin`));
+    if (!target.isConnected) return;
+    const labels = {system:"System", user:"User", assistant:"Assistant", command:"Command", output:"Output"};
+    let step = 0;
+    target.replaceChildren(...events.map(([role, body, code], j) => {
+      const entry = document.createElement("section");
+      entry.className = role;
+      const heading = document.createElement("b");
+      heading.textContent = labels[role] + (role === "command" ? " " + (++step) : code != null ? " · Exit " + code : "");
+      const pre = document.createElement("pre");
+      entry.append(heading, pre);
+      if (typeof body === "string") pre.textContent = body || "(empty)";
+      else {
+        pre.textContent = body.first + "…";
+        const more = document.createElement("button");
+        let part = 0;
+        more.textContent = "Load full output (1 / " + body.count + ")";
+        more.onclick = async () => {
+          more.disabled = true;
+          try {
+            const text = await readCompressed(`chunks/${i}/${k}-${n}-${j}-${part}.bin`);
+            if (!part) pre.textContent = "";
+            pre.append(text);
+            if (++part === body.count) more.remove();
+            else more.textContent = "Load more (" + (part + 1) + " / " + body.count + ")";
+          } catch {
+            more.textContent = "Retry loading output";
+          } finally {
+            more.disabled = false;
+          }
+        };
+        entry.append(more);
+      }
+      return entry;
+    }));
+  } catch {
+    target.innerHTML = "Conversation unavailable. <button>Retry</button>";
+    target.querySelector("button").onclick = () => conversation(target, i, k, n);
+  }
+}
 async function trajectory(i, k, n) {
   const panel = $("#trajectory");
   panel.innerHTML = "<p>Loading trajectory…</p>";
@@ -697,10 +766,19 @@ async function trajectory(i, k, n) {
     if (!response.ok) throw Error(response.status);
     const [status, steps, inputs, outputs] = await response.json();
     if (!panel.isConnected) return;
-    panel.innerHTML = `<div class="traceHead"><h4>Tool trajectory · ${steps.length} steps</h4><button onclick="copyRun(this)">Copy link</button></div>
-    <small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><small> Each row summarizes one tool action. Commands, raw output and private paths are omitted.</small>
+    panel.innerHTML = `<div class="traceHead"><h4>${runModel(k)} · ${level(k)} · R${n}</h4><button onclick="copyText(this,location.origin+location.pathname+'#v2/runs/${k}/${i}/${n}')">Copy link</button></div>
+    <small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><div class="traceTabs"><button aria-pressed="true">Conversation</button><button aria-pressed="false">Tool steps (${steps.length})</button></div>
+    <div class="conversation" tabindex="0"></div><div class="summaryView" hidden>
     <div class="filters"><label><input type="checkbox"> Nonzero exits</label></div>
-    <div class="traceList" tabindex="0"></div>`;
+    <div class="traceList" tabindex="0"></div></div>`;
+    const log = panel.querySelector(".conversation");
+    conversation(log, i, k, n);
+    const buttons = panel.querySelectorAll(".traceTabs button");
+    buttons.forEach((button, j) => button.onclick = () => {
+      log.hidden = j === 1;
+      panel.querySelector(".summaryView").hidden = j === 0;
+      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+    });
     const errors = panel.querySelector("[type=checkbox]"),
       target = panel.querySelector(".traceList");
     function paint() {
@@ -741,7 +819,7 @@ const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
 }`;
 function about() {
   $("#content").innerHTML =
-    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. On small screens, point numbers correspond to ranks.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. Use the cache selector to switch between ideal and actual cache costs in the chart and rankings. Both use standard API rates across all 240 runs per configuration.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section></section>`;
+    `<section class="card prose"><h3>Large-scale code refactoring</h3><p>SWE-Bench-ProMax tests how well coding agents can change behavior across multiple files in real GitHub repositories. Tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p><p>V1 includes 170 tasks. V2 adds 80 manually reviewed tasks, each changing at least 10 files. The task explorer counts source files from the reference patch, excluding the separate test patch.</p><h3>Reading the leaderboard</h3><p>Higher pass rates and lower costs are better. The solid line connects configurations for which no other selected configuration is both as good or better on each metric and strictly better on at least one. The horizontal axis uses a shifted log scale to show small costs. Select a point or its label to explore results for that configuration.</p><p>V1 scores come from the ${link(paper, "COLM 2026 paper")}. V2.0.1 results use three rounds of 80 tasks per configuration. The ranking reports the mean pass rate and sample standard deviation in percentage points. Costs and average steps use all 240 runs per configuration. Costs use standard API rates.</p><h3>Run data</h3><p>All 2,160 evaluations use mini-swe-agent 2.4.6 and the corrected v2.0.1 tests. The reference patch passed every evaluation. Across nine configurations, agents solved 45 of the 80 tasks at least once. Pass@3 counts tasks solved at least once in three rounds of one configuration. Observed time spans the first and last logged events. A tool step is a single action, and one model call may produce multiple actions. The model patch comes from the submitted prediction.</p><p>${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p><section id="citation"><div class="traceHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section></section>`;
 }
 onhashchange = route;
 route();

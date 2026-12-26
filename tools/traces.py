@@ -55,3 +55,38 @@ def timeline(doc):
                 step[3] = max(0, round((ts-start)*1000))
             step[4] = len(extra.get("raw_output") or "")
     return steps
+
+
+def transcript(doc):
+    """Public conversation and execution log, without API envelopes or reasoning."""
+    events = []
+    for m in doc["messages"]:
+        role = m.get("role")
+        extra = m.get("extra") or {}
+        if role in ("system", "user", "assistant") and m.get("content"):
+            events.append([role, m["content"]])
+        if isinstance(m.get("output"), list):
+            for item in m["output"]:
+                if item.get("type") == "message":
+                    for part in item.get("content", []):
+                        if part.get("text"):
+                            events.append(["assistant", part["text"]])
+        for action in extra.get("actions") or []:
+            events.append(["command", action.get("command", "")])
+        if role == "tool" or m.get("type") == "function_call_output":
+            events.append(["output", extra.get("raw_output") or m.get("content") or m.get("output") or "", extra.get("returncode")])
+    return redact(events)
+
+
+# Even test fixtures in public repositories can contain key-shaped strings.
+CREDENTIAL = re.compile(
+    r"gh[pousr]_[a-zA-Z0-9]{35,}|sk-[a-zA-Z0-9_-]{35,}|AKIA[A-Z0-9]{16}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)"
+    r"|Authorization: Bearer [\w.-]{30,}", re.S
+)
+
+
+def redact(events):
+    for event in events:
+        event[1] = CREDENTIAL.sub("[redacted]", event[1])
+    return events

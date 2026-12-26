@@ -5,7 +5,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from traces import timeline
+from traces import timeline, transcript
 
 OUT = Path(__file__).resolve().parents[1]
 # Keep existing public links stable for the six original model/effort combinations.
@@ -53,8 +53,27 @@ def write_runs(i, traces, patches):
         (OUT/"patches"/str(i)/f"{key}.bin").write_bytes(body)
 
 
+def write_log(folder, i, key, body):
+    target = OUT / folder / str(i)
+    target.mkdir(parents=True, exist_ok=True)
+    (target / (key + ".bin")).write_bytes(gzip.compress(body.encode(), compresslevel=6, mtime=0))
+
+def write_transcript(i, key, events):
+    # Keep unusually large command outputs off the initial request.
+    for j,event in enumerate(events):
+        text = event[1]
+        if len(text) > 500000:
+            chunks = [text[start:start+500000] for start in range(0,len(text),500000)]
+            event[1] = dict(first=chunks[0][:3000], count=len(chunks))
+            for part,chunk in enumerate(chunks):
+                write_log("chunks", i, f"{key}-{j}-{part}", chunk)
+    write_log("logs", i, key, compact(events))
+
+
 def build(root):
     data = {v: task_rows(Path(v+".json")) for v in ("v1","v2")}
+    for i,t in enumerate(read(Path("v2.json"))):
+        write_log("reference", i, "patch", text_patch(t["patch"]))
     board = read(root/"leaderboard.json")
     assert board["dataset_version"] == "v2.0.1"
     configs = sorted(board["leaderboard"], key=lambda r: ORDER.index(r["slug"]))
@@ -89,6 +108,7 @@ def build(root):
                 steps = timeline(doc)
                 seconds,inputs,outputs = usage(doc)
                 key = f"{k}-{n}"
+                write_transcript(i, key, transcript(doc))
                 patch = preds[uid]["model_patch"] or ""
                 patches[i][key] = text_patch(patch)
                 traces[i][key] = [info["exit_status"], steps, inputs, outputs]
