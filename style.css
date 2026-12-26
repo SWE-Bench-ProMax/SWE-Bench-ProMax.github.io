@@ -1081,10 +1081,13 @@ article:has(#trajectory) > .sub button {
  .runSort button {padding:5px}
 }
 .stats {white-space:nowrap}
-@media (max-width: 400px) {
-  .stats {font-size:clamp(11px,3.1vw,12px);gap:4px}
-  .stats i {margin:0 2px}
-}
-@media (max-width: 350px) {
+.stats a {color:var(--accent)}
+@media (max-width: 525px) {
   .stats svg {display:none}
+  .stats {gap:4px}
+}
+@media (max-width: 425px) {
+  .stats .suffix {display:none}
+  .stats {font-size:clamp(11px,3.1vw,12px)}
+  .stats i {margin:0 2px}
 }

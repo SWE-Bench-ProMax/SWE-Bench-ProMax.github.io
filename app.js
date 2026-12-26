@@ -131,7 +131,7 @@ function route() {
     link("mailto:yuling.shi@sjtu.edu.cn", "Contact");
   let version = `<label class="control">${I.Database} Dataset <strong>${v.toUpperCase()}</strong>${I.ChevronDown}<select aria-label="Dataset version" onchange="location.hash=this.value+'/${page}'"><option value="v2">V2</option><option value="v1" ${V2 ? "" : "selected"}>V1</option></select></label>`;
   const allTasks = [...tasks.v1, ...tasks.v2];
-  const stats = `<div class="stats">${I.Boxes}<b>${allTasks.length} tasks</b><i></i>${I.FolderGit2}${unique(allTasks.map(t => t.repo)).length} repositories<i></i>${I.CodeXml}${unique(allTasks.map(t => t.lang)).length} languages</div>`;
+  const stats = `<div class="stats">${I.Boxes}<b>${allTasks.length} tasks</b><span>(<a href="#v1/tasks">V1: ${tasks.v1.length}</a> + <a href="#v2/tasks">V2: ${tasks.v2.length}</a>)</span><i></i>${I.FolderGit2}<span>${unique(allTasks.map(t => t.repo)).length} repos<span class="suffix">itories</span></span><i></i>${I.CodeXml}<span>${unique(allTasks.map(t => t.lang)).length} lang<span class="suffix">uage</span>s</span></div>`;
   let overview = page === "overview";
   main.innerHTML =
     (overview
