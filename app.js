@@ -142,8 +142,12 @@ function route() {
   }
   let [a, b, config, task, trial] = location.hash.slice(1).split("/");
   v = a === "v1" ? a : "v2";
-  V2 = v === "v2";
   page = Object.hasOwn(tabs, b) ? b : "overview";
+  if (page === "blog" && v === "v1") {
+    v = "v2";
+    history.replaceState(history.state, "", "#v2/blog");
+  }
+  V2 = v === "v2";
   if (!V2 && sort === 5) { sort = 3; rankDir = -1; }
   listSort = "";
   list = tasks[v];
@@ -171,7 +175,7 @@ function route() {
   $("nav").innerHTML = Object.entries(tabs)
     .map(
       ([id, title]) =>
-        `<a class="${id === page ? "active" : ""}" href="#${v}/${id}">${title}</a>`,
+        `<a class="${id === page ? "active" : ""}" href="#${id === "blog" ? "v2" : v}/${id}">${title}</a>`,
     )
     .join("");
   $("aside").innerHTML =
@@ -899,7 +903,7 @@ function about() {
     `<section class="card prose">
     <h3>Benchmark overview</h3>
     <p>SWE-Bench-ProMax evaluates whether coding agents can perform coordinated, cross-file refactoring across seven languages (C, C++, Go, Java, Python, Rust and TypeScript) inside isolated offline Docker environments.</p>
-    <p><a href="#v1/tasks">V1</a> includes 170 tasks from post-2025 issues. <a href="#v2/tasks">V2 (v2.0.1)</a> adds 80 manually reviewed tasks from post-2026 issues, each modifying at least 10 files (averaging 38.9 files and 2,536 changed lines).</p>
+    <p><a href="#v1/tasks">V1</a> includes 170 tasks from post-2025 issues. <a href="#v2/tasks">V2 (V2.0.1)</a> adds 80 manually reviewed tasks from post-2026 issues, each modifying at least 10 files (averaging 38.9 files and 2,536 changed lines).</p>
     <h3>Prompt design</h3>
     <p>Real refactoring requests rarely enumerate every internal type or helper name. Rather than turning prompts into artificial checklists, we intentionally omit symbols that can be inferred directly from the task description or existing repository conventions (${link("https://hamel.dev/blog/posts/benchmarks/", "related discussion")}).</p>
     <section class="example">

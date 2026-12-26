@@ -536,7 +536,7 @@ article th {
 body:has(dialog[open]) {
   overflow: hidden;
 }
-@media (max-width: 950px) {
+@media (max-width: 1080px) {
   .bar {
     gap: 26px;
   }
@@ -567,6 +567,7 @@ body:has(dialog[open]) {
     height: 43px;
     width: 100%;
     justify-content: space-between;
+    gap: 6px;
     font-size: 13px;
   }
   .hero {
@@ -687,7 +688,7 @@ body:has(dialog[open]) {
     margin: 0;
   }
 }
-@media (max-width: 980px) {
+@media (max-width: 1080px) {
   aside a svg:last-child {
     display: none;
   }
@@ -1167,12 +1168,12 @@ article:has(.outcome) > .sub button {
 .blogSecHead p { font-size: 13.5px; color: #64748b; margin: 0; line-height: 1.55; }
 
 .segToggle { display: inline-flex; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 9px; padding: 3px; gap: 2px; flex-shrink: 0; }
-.segToggle button { position: relative; border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #64748b; cursor: pointer; transition: all 0.15s ease; }
+.segToggle button { position: relative; height: auto; box-shadow: none; border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #64748b; cursor: pointer; transition: all 0.15s ease; }
 .segToggle button.active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 3px rgba(15,23,42,0.08); }
 .segToggle button.active:after { display: none; content: none; }
 
 .blogChips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
-.modelChip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid #e2e8f0; background: #ffffff; font-size: 12.5px; font-weight: 550; color: #334155; cursor: pointer; transition: all 0.16s ease; }
+.modelChip { height: auto; box-shadow: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid #e2e8f0; background: #ffffff; font-size: 12.5px; font-weight: 550; color: #334155; cursor: pointer; transition: all 0.16s ease; }
 .modelChip i { width: 9px; height: 9px; border-radius: 50%; background: var(--cc); display: inline-block; flex-shrink: 0; }
 .modelChip.focused, .modelChip:hover { border-color: var(--cc); color: #0f172a; background: #f8fafc; box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc) 18%, transparent); }
 .modelChip.pinned { border-color: var(--cc); font-weight: 700; }
@@ -1211,7 +1212,7 @@ article:has(.outcome) > .sub button {
 .blogNote p + p { margin-top: 9px; }
 
 .workLegend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.workLegBtn { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 12.5px; font-weight: 550; color: #334155; cursor: pointer; transition: all 0.15s ease; }
+.workLegBtn { height: auto; box-shadow: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 12.5px; font-weight: 550; color: #334155; cursor: pointer; transition: all 0.15s ease; }
 .workLegBtn i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
 .workLegBtn.focused, .workLegBtn:hover { border-color: #94a3b8; background: #f8fafc; color: #0f172a; }
 .workLegBtn.dimmed { opacity: 0.4; }
@@ -1237,7 +1238,9 @@ article:has(.outcome) > .sub button {
 .heatTable th { padding: 8px 6px; text-align: center; font-weight: 600; color: #1e293b; cursor: pointer; border-radius: 6px; transition: opacity 0.15s ease, background 0.15s ease; }
 .heatTable th.heatModelCol { text-align: left; padding-left: 10px; cursor: default; }
 .heatTable th small { display: block; font-size: 11px; font-weight: 450; color: #64748b; margin-top: 2px; }
-.heatModelCell { display: flex; align-items: center; gap: 7px; padding: 8px 10px; white-space: nowrap; cursor: pointer; border-radius: 6px; transition: opacity 0.15s ease, background 0.15s ease; }
+.heatTable td, .defTable td { border-top: 0; }
+.cellFlex { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.heatModelCell { padding: 8px 10px; white-space: nowrap; cursor: pointer; border-radius: 6px; transition: opacity 0.15s ease, background 0.15s ease; }
 .heatCell, .heatOverall { text-align: center; padding: 9px 6px; border-radius: 6px; font-variant-numeric: tabular-nums; font-weight: 550; cursor: pointer; transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
 .heatCell.isBest { font-weight: 750; box-shadow: inset 0 0 0 1.5px rgba(15,23,42,0.22); }
 .heatOverall { background: #f8fafc; color: #0f172a; }
@@ -1265,7 +1268,7 @@ article:has(.outcome) > .sub button {
 .defTable tbody tr:last-child td { border-bottom: 0; }
 .defTable tbody tr:hover { background: #f8fafc; }
 .defRank { font-weight: 700; color: #94a3b8; width: 28px; }
-.defModel { display: flex; align-items: center; gap: 8px; white-space: nowrap; color: #0f172a; }
+.defModel { white-space: nowrap; color: #0f172a; }
 .defTag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; margin-left: 2px; }
 .defTag.isValue { background: #f3e8ff; color: #6d28d9; }
 .defTag.isFast { background: #ffedd5; color: #c2410c; }
@@ -1296,7 +1299,8 @@ article:has(.outcome) > .sub button {
 
 .caseList { display: flex; flex-direction: column; gap: 10px; }
 .caseItem { padding: 12px 14px; border-radius: 9px; border: 1px solid #e6ebf4; background: #f8fafc; }
-.caseHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 13px; color: #0f172a; }
+.caseHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 5px; font-size: 13px; color: #0f172a; }
+.caseHead b { overflow-wrap: anywhere; }
 .caseHead span { font-size: 11.5px; color: #64748b; font-weight: 550; }
 .caseItem p { font-size: 12.8px; line-height: 1.55; color: #475569; margin: 0 0 7px; }
 .caseLinks { display: flex; gap: 14px; font-size: 12.5px; font-weight: 550; }

@@ -77,7 +77,7 @@ function buildDefaultTableHtml() {
         : "";
     return `<tr>
       <td class="defRank">${idx + 1}</td>
-      <td class="defModel"><span class="roSwatch" style="background:${col}"></span><b>${m.model}</b>${badge}</td>
+      <td class="defModel"><span class="cellFlex"><span class="roSwatch" style="background:${col}"></span><b>${m.model}</b>${badge}</span></td>
       <td><span class="effort">${blogEffortTag(m)}</span></td>
       <td class="defScore">
         <div class="defScoreWrap">
@@ -127,10 +127,13 @@ function scaleComparisonHtml() {
     ${makePanel("Avg. files modified per task", "files", 40, v => v.toFixed(1))}
     ${makePanel("Avg. lines of code added per task", "lines", 1850, v => v.toLocaleString())}
   </div>
-  <div class="scFoot">Published averages from each benchmark release. ProMax V2 averages 1,769 added lines (2,536 total changed lines including deletions), with 10 to 173 modified files per task.</div>`;
+  <div class="scFoot">Published averages from each benchmark release. ProMax V2 averages 1,769 added lines (2,536 total changed lines including deletions), with 10 to 173 modified code files per task.</div>`;
 }
 
 function renderBlog() {
+  blogStepMode = "density";
+  blogGptMetric = "lines";
+  blogActiveStep = blogPinnedStep = blogActiveWork = blogActiveWorkCat = blogActiveDna = blogPinnedDna = blogActiveGptTask = blogHeatRow = blogHeatCol = null;
   document.title = "Blog · SWE-Bench-ProMax";
   const libMedUrl = blogTaskRunUrl("gpt-6.3-astra_medium", "lucianodato__libspecbleach-83", 1);
   const libXhUrl  = blogTaskRunUrl("gpt-6.3-astra_xhigh",  "lucianodato__libspecbleach-83", 1);
@@ -139,16 +142,16 @@ function renderBlog() {
 
   main.innerHTML = `<article class="blogWrap">
     <div class="blogHeader">
-      <div class="blogMeta">December 2026 · SWE-Bench-ProMax v2.0.1</div>
+      <div class="blogMeta">December 2026 · SWE-Bench-ProMax V2.0.1</div>
       <h1>What we saw in 2,160 refactoring runs</h1>
-      <p class="blogLead">We ran nine model setups across 80 multi-file refactoring tasks, three times each. Scores cluster between 33% and 38%, yet behind the leaderboard models differ wildly in cost, steps, and editing habits.</p>
+      <p class="blogLead">We ran nine model setups across 80 multi-file refactoring tasks, three times each. Top models cluster between 33% and 38%, yet behind the leaderboard they differ wildly in cost, steps, and editing habits.</p>
     </div>
 
     <section class="card blogSection">
       <div class="blogSecHead">
         <div>
           <h2>Why is this benchmark challenging?</h2>
-          <p>Every V2 task modifies at least 10 files (up to 173), far larger than standard coding benchmarks.</p>
+          <p>Every V2 task modifies at least 10 code files (up to 173), far larger than standard coding benchmarks.</p>
         </div>
       </div>
       ${scaleComparisonHtml()}
@@ -228,7 +231,7 @@ function renderBlog() {
       <div class="blogSecHead">
         <div>
           <h2>5. Why GPT-6.3 Astra drops at xhigh</h2>
-          <p>All 80 tasks comparing medium (x-axis) vs. xhigh (y-axis). Dots above the diagonal mean xhigh did more.</p>
+          <p>All 80 tasks comparing medium (x-axis) vs. xhigh (y-axis).</p>
         </div>
         <div class="segToggle" role="tablist" aria-label="Comparison metric">
           <button class="active" data-metric="lines" onclick="setBlogGptMetric('lines', this)">Patch size</button>
@@ -336,7 +339,7 @@ function drawGptChart() {
     },
     reas: {
       xk: "mr", yk: "xr", maxV: 220, maxX: 16, ticksX: [0, 4, 8, 12, 16], ticksY: [0, 50, 100, 150, 200],
-      fmt: v => v + "K",
+      fmt: v => v === 0 ? "0" : v + "K",
       xLbl: "GPT-6.3 Astra (medium) avg. thinking tokens / task",
       yLbl: "GPT-6.3 Astra (xhigh) avg. thinking tokens",
       aboveTxt: "80 / 80 tasks: xhigh uses 23.5x more thinking tokens on average",
@@ -355,6 +358,9 @@ function drawGptChart() {
   if (cfg.showDiag) {
     svg += `<polygon points="${L},${T} ${R},${T} ${L},${B}" fill="#fff7f7"/>`;
     svg += `<polygon points="${R},${T} ${R},${B} ${L},${B}" fill="#f8fafc"/>`;
+  } else if (blogHeatCol === "overall") {
+    const hi = BLOG_DATA.models[0], lo = BLOG_DATA.models[BLOG_DATA.models.length - 1];
+    ro.innerHTML = `<b>Overall</b> (80 tasks × 3 runs) · Highest: <b>${BLOG_SHORT[hi.slug]}</b> (${hi.mean_pct.toFixed(2)}%) · Lowest: <b>${BLOG_SHORT[lo.slug]}</b> (${lo.mean_pct.toFixed(2)}%)`;
   } else {
     svg += `<rect x="${L}" y="${T}" width="${R - L}" height="${B - T}" fill="#fff9f9"/>`;
   }
@@ -400,8 +406,14 @@ function drawGptChart() {
 
   sorted.forEach(p => {
     const xv = p[cfg.xk], yv = p[cfg.yk];
-    const cx = X(xv), cy = Y(yv);
-    const diagY = cfg.showDiag ? Y(Math.min(maxY, xv)) : B;
+    let pxv = xv, pyv = yv;
+    if (cfg.showDiag && Math.max(xv, yv) > maxY) {
+      const s = maxY / Math.max(xv, yv);
+      pxv = xv * s;
+      pyv = yv * s;
+    }
+    const cx = X(pxv), cy = Y(pyv);
+    const diagY = cfg.showDiag ? Y(Math.min(maxY, pxv)) : B;
     const isWin = p.w !== "tie";
     const col = p.w === "med" ? "#dc2626" : (p.w === "xh" ? "#0f766e" : "#94a3b8");
     const r = p.w === "med" ? 6.2 : (p.w === "xh" ? 6.0 : 3.8);
@@ -641,6 +653,9 @@ function updateWorkHighlight() {
     const sorted = [...BLOG_DATA.models].sort((a, b) => b[key] - a[key]);
     const hi = sorted[0], lo = sorted[sorted.length - 1];
     ro.innerHTML = `<b>${meta[0]}</b> (${meta[1]}) · Highest: <b>${BLOG_SHORT[hi.slug]}</b> (${hi[key]}%) · Lowest: <b>${BLOG_SHORT[lo.slug]}</b> (${lo[key]}%)`;
+  } else if (blogHeatCol === "overall") {
+    const hi = BLOG_DATA.models[0], lo = BLOG_DATA.models[BLOG_DATA.models.length - 1];
+    ro.innerHTML = `<b>Overall</b> (80 tasks × 3 runs) · Highest: <b>${BLOG_SHORT[hi.slug]}</b> (${hi.mean_pct.toFixed(2)}%) · Lowest: <b>${BLOG_SHORT[lo.slug]}</b> (${lo.mean_pct.toFixed(2)}%)`;
   } else {
     ro.innerHTML = "Hover a model row or legend item to see its command mix, first edit point, edit-test loops, and commands per step.";
   }
@@ -697,11 +712,11 @@ function drawDnaChart() {
     "claude-opus-5.6_medium":   [18,  4,  "start"],
     "gemini-4-neon_high":       [18,  4,  "start"],
     "claude-opus-5.6_xhigh":    [18,  4,  "start"],
-    "gpt-6.3-astra_medium":     [-16, -6, "end"],
+    "gpt-6.3-astra_medium":     [-10, -16,"start"],
     "claude-opus-5.5_medium":   [16,  5,  "start"],
     "gpt-6.3-astra_xhigh":      [18,  14, "start"],
     "gpt-6-luna_medium":        [-15, 16, "end"],
-    "claude-opus-5.5_xhigh":    [-18, -10,"end"],
+    "claude-opus-5.5_xhigh":    [12, -30, "end"],
     "deepseek-v4.1-flash_high": [-24, 5,  "end"],
   };
 
@@ -784,7 +799,7 @@ function buildLangHeatmap() {
   BLOG_DATA.models.forEach(m => {
     const col = blogColor(m.slug);
     html += `<tr data-row="${m.slug}">
-      <td class="heatModelCell" data-row="${m.slug}"><span class="roSwatch" style="background:${col}"></span><b>${m.model}</b> <span class="effort">${blogEffortTag(m)}</span></td>`;
+      <td class="heatModelCell" data-row="${m.slug}"><span class="cellFlex"><span class="roSwatch" style="background:${col}"></span><b>${m.model}</b> <span class="effort">${blogEffortTag(m)}</span></span></td>`;
     langs.forEach(l => {
       const v = m.langs[l.key];
       const best = Math.abs(v - colMax[l.key]) < 0.05 ? " isBest" : "";
@@ -837,6 +852,9 @@ function updateHeatHighlight() {
     const best = Math.max(...BLOG_DATA.models.map(m => m.langs[l.key]));
     const tops = BLOG_DATA.models.filter(m => Math.abs(m.langs[l.key] - best) < 0.05).map(m => BLOG_SHORT[m.slug]).join(", ");
     ro.innerHTML = `<b>${l.label}</b> (${l.n} tasks · median ${l.med_files} files · avg ${l.avg_loc.toLocaleString()} changed lines) · Best: <b>${best.toFixed(1)}%</b> (${tops})`;
+  } else if (blogHeatCol === "overall") {
+    const hi = BLOG_DATA.models[0], lo = BLOG_DATA.models[BLOG_DATA.models.length - 1];
+    ro.innerHTML = `<b>Overall</b> (80 tasks × 3 runs) · Highest: <b>${BLOG_SHORT[hi.slug]}</b> (${hi.mean_pct.toFixed(2)}%) · Lowest: <b>${BLOG_SHORT[lo.slug]}</b> (${lo.mean_pct.toFixed(2)}%)`;
   } else {
     ro.innerHTML = "Hover any cell, model, or language column to compare pass rates across the 7 languages.";
   }
