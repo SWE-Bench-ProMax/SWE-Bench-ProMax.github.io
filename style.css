@@ -421,6 +421,21 @@ td button,
   margin-right: 12px;
   vertical-align: middle;
 }
+#ranking.v2 .meter {
+  width: 150px;
+  height: 8px;
+  position: relative;
+  background: #edf1f7;
+}
+#ranking.v2 .meter::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: #cbd5e1;
+}
 .meter i {
   display: block;
   height: 100%;
@@ -1273,7 +1288,8 @@ article:has(.outcome) > .sub button {
 .defTag.isValue { background: #f3e8ff; color: #6d28d9; }
 .defTag.isFast { background: #ffedd5; color: #c2410c; }
 .defScoreWrap { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.defBarTrack { width: 96px; height: 8px; border-radius: 999px; background: #eef2f7; overflow: hidden; flex-shrink: 0; }
+.defBarTrack { width: 130px; height: 8px; border-radius: 999px; background: #edf1f7; position: relative; flex-shrink: 0; }
+.defBarTrack::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #cbd5e1; }
 .defBarFill { height: 100%; border-radius: 999px; }
 .defSd { font-size: 12px; color: #64748b; }
 .defNum { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1334,7 +1350,7 @@ article:has(.outcome) > .sub button {
 
 @media (max-width: 960px) {
   .defTable td, .defTable th { padding: 8px 6px; font-size: 13px; }
-  .defBarTrack { width: 56px; }
+  .defBarTrack { width: 84px; }
 }
 @media (max-width: 860px) {
   .gptStatRight { margin-left: 0; flex-basis: 100%; }

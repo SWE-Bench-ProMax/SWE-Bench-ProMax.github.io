@@ -67,7 +67,7 @@ function buildDefaultTableHtml() {
   const rows = DEFAULT_SLUGS.map((slug, idx) => {
     const m = bySlug[slug];
     const col = blogColor(slug);
-    const barW = Math.round((m.mean_pct / 42) * 100);
+    const barW = m.mean_pct.toFixed(1);
     const isBestCost = slug === "deepseek-v4.1-flash_high";
     const isFastest = slug === "claude-opus-5.6_medium";
     const badge = slug === "deepseek-v4.1-flash_high"

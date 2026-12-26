@@ -269,7 +269,7 @@ function ranking() {
     "Explore",
   ];
   $("#ranking").innerHTML =
-    `<div class="sub"><h3>Model rankings</h3><small>${V2 ? "Bar scale 0–100% · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, index) => { const i = index === 4 ? 5 : index; return (name === "Explore" ? "<th>Explore</th>" : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`)}).join("")}</tr></thead><tbody>${[
+    `<div class="sub"><h3>Model rankings</h3><small>${V2 ? "Bar scale 0–100% (tick at 50%) · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name, index) => { const i = index === 4 ? 5 : index; return (name === "Explore" ? "<th>Explore</th>" : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`)}).join("")}</tr></thead><tbody>${[
       ...rows,
     ]
       .sort(
