@@ -1050,5 +1050,6 @@ article:has(.outcome) > .sub button {
 }
 
 .downloads {margin-top:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.downloads a {color:var(--accent);gap:4px;white-space:normal}
+.downloads a {color:var(--accent);gap:4px;white-space:normal;min-width:0;flex-shrink:1}
+@media(max-width:420px) { .downloads {flex-wrap:nowrap;font-size:12px} }
 .downloads a:hover {text-decoration:underline}
