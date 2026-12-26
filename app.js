@@ -878,14 +878,12 @@ async function loadPatch(section, i, k, n) {
   }
 }
 
-const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
-      title={SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring},
-      author={Yuling Shi and Jinghan Xu and Kelin Fu and Wenhao Zeng and Shilin He and Lei Zhang and Yue Liu and Zelin Zhao and Terry Yue Zhuo and Jialun Cao and Siyu Ye and Tianyu Liu and Kai Cai and Shing-Chi Cheung and Xiaodong Gu},
-      year={2026},
-      eprint={2608.09802},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2608.09802},
+const bibtex = `@inproceedings{shi2026swebench,
+  title={{SWE}-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring},
+  author={Yuling Shi and Jinghan Xu and Kelin Fu and Wenhao Zeng and Yingwei Ma and Shilin He and Lei Zhang and Yue Liu and Zelin Zhao and Terry Yue Zhuo and Jialun Cao and Siyu Ye and Tianyu Liu and Kai Cai and Shing-Chi Cheung and Xiaodong Gu},
+  booktitle={Third Conference on Language Modeling},
+  year={2026},
+  url={https://openreview.net/forum?id=12gyjCxLXM}
 }`;
 function citation(collapsed = false) {
   return `<details id="citation"${collapsed ? "" : " open"}><summary class="citeSummary"><span>Cite this benchmark</span>${I.ChevronDown}</summary><div class="citeBody"><div class="sectionHead"><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><pre>${esc(bibtex)}</pre></div></details>`;
