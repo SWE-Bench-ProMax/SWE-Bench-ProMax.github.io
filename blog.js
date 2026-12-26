@@ -71,7 +71,7 @@ function buildDefaultTableHtml() {
     const isBestCost = slug === "deepseek-v4.1-flash_high";
     const isFastest = slug === "claude-opus-5.6_medium";
     const badge = slug === "deepseek-v4.1-flash_high"
-      ? `<span class="defTag isValue">Open-weight · 8.5x cheaper</span>`
+      ? `<span class="defTag isValue">Open-weight</span>`
       : slug === "claude-opus-5.6_medium"
         ? `<span class="defTag isFast">Fastest</span>`
         : "";
@@ -125,9 +125,9 @@ function scaleComparisonHtml() {
   };
   return `<div class="scGrid">
     ${makePanel("Avg. files modified per task", "files", 40, v => v.toFixed(1))}
-    ${makePanel("Avg. reference lines added per task", "lines", 1850, v => v.toLocaleString())}
+    ${makePanel("Avg. lines of code added per task", "lines", 1850, v => v.toLocaleString())}
   </div>
-  <div class="scFoot">Published averages from each benchmark release. ProMax V2 averages 1,769 added lines (2,536 total changed lines including deletions), with a minimum of 10 files and up to 173 files per task.</div>`;
+  <div class="scFoot">Published averages from each benchmark release. ProMax V2 averages 1,769 added lines (2,536 total changed lines including deletions), with 10 to 173 modified files per task.</div>`;
 }
 
 function renderBlog() {
@@ -388,8 +388,8 @@ function drawGptChart() {
   const order = { tie: 0, xh: 1, med: 2 };
   const sorted = [...pts].sort((a, b) => order[a.w] - order[b.w]);
   const callouts = blogGptMetric === "lines" ? {
-    "lucianodato__libspecbleach-83": ["libspecbleach-83", 10, -8, "start"],
-    "TheYahya__enola-50":            ["enola-50",        -10, -8, "end"],
+    "lucianodato__libspecbleach-83": ["libspecbleach-83",  0, -13, "middle"],
+    "TheYahya__enola-50":            ["enola-50",        -10,  -8, "end"],
   } : blogGptMetric === "steps" ? {
     "lucianodato__libspecbleach-83": ["libspecbleach-83", 10, -8, "start"],
     "TheYahya__enola-50":            ["enola-50",         10,  4, "start"],

@@ -1068,9 +1068,13 @@ article:has(.outcome) > .sub button {
 }
 
 .downloads {margin-top:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.downloads a {color:var(--accent);gap:4px;white-space:normal;min-width:0;flex-shrink:1}
-@media(max-width:420px) { .downloads {flex-wrap:nowrap;font-size:12px} }
+.downloads a {color:var(--accent);gap:4px;white-space:nowrap}
 .downloads a:hover {text-decoration:underline}
+@media(max-width:600px) {
+  .downloads {row-gap:8px;font-size:12.5px}
+  .downloads .heroSep {display:none}
+  .downloads > a:last-child {flex-basis:100%;justify-content:flex-start}
+}
 
 .modelReport {
   display:grid;
@@ -1324,8 +1328,21 @@ article:has(.outcome) > .sub button {
 .scRow.isV2 .scVal { color: #195bce; font-weight: 750; }
 .scFoot { margin-top: 12px; font-size: 12px; color: #64748b; line-height: 1.5; }
 
+@media (max-width: 960px) {
+  .defTable td, .defTable th { padding: 8px 6px; font-size: 13px; }
+  .defBarTrack { width: 56px; }
+}
+@media (max-width: 860px) {
+  .gptStatRight { margin-left: 0; flex-basis: 100%; }
+}
 @media (max-width: 780px) {
   .blogSection { padding: 18px; }
   .blogHeader h1 { font-size: 24px; }
   .blogProseCols, .scGrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 800px) {
+  .defBarTrack, .defTag { display: none; }
+}
+@media (max-width: 440px) {
+  .scRow { grid-template-columns: 124px 1fr 44px; font-size: 12.5px; gap: 8px; }
 }
