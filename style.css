@@ -312,6 +312,9 @@ dialog {
   background: #35383e;
   position: relative;
 }
+.legend.v2 b {
+  background: radial-gradient(circle, #343940 1px, transparent 1.2px) center / 6px 2px;
+}
 .legend b:after,
 .legend em {
   width: 7px;
@@ -319,7 +322,7 @@ dialog {
   border: 2px solid #50545b;
   border-radius: 50%;
 }
-.legend b:after {
+.legend:not(.v2) b:after {
   content: "";
   background: #35383e;
   position: absolute;

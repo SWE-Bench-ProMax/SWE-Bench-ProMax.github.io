@@ -200,7 +200,7 @@ function route() {
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${page === "about" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${citation()}`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${citation()}`;
     compare();
   } else if (page === "about") about();
   else {
@@ -344,7 +344,9 @@ function chart() {
         .filter((t) => t.f)
         .map((t) => t.x + "," + t.y)
         .join(" ") +
-      '" fill="none" stroke="#343940" stroke-width="2.4" stroke-linejoin="round"/>';
+      '" fill="none" stroke="#343940" stroke-linejoin="round" ' +
+      (V2 ? 'stroke-width="2" stroke-linecap="round" stroke-dasharray="0 6"' : 'stroke-width="2.4"') +
+      '/>';
     let boxes = pts.map((t) => [t.x - 11, t.y - 11, t.x + 11, t.y + 11]);
     for (let t of [...pts].sort((a, b) => b.f - a.f || b.p - a.p)) {
       let { x, y, name, color, f, p, c, e } = t;
@@ -376,13 +378,14 @@ function chart() {
         const offsets = V2
           ? {
               ".05": [100, -10],
-              2.32: [-70, 48],
-              2.17: [-70, 48],
-              3.78: [92, 53],
-              3.46: [-36, 86],
-              3.4: [-36, 86],
-              4.2: [-72, -48],
-              3.49: [-72, -48],
+              2.32: [-74, 40],
+              2.17: [-74, 40],
+              3.78: [86, 40],
+              3.46: [-66, 50],
+              3.4: [-66, 50],
+              4.2: [-72, -40],
+              4.59: [78, -36],
+              3.49: [-44, -36],
               24.2: [-18, 44],
             }
           : {
@@ -399,11 +402,12 @@ function chart() {
         if (preferred) options.unshift(preferred);
       } else if (V2) {
         const offsets = {
+          4.59: [28, -46],
           4.2: [-5, -45],
-          3.49: [-56, -52],
-          3.4: [-60, 52],
-          3.78: [54, 32],
-          2.17: [-60, 23],
+          3.49: [-18, -46],
+          3.4: [-32, 54],
+          3.78: [65, 36],
+          2.17: [-80, 52],
           0.05: [30, -8],
         };
         if (offsets[c]) options.unshift(offsets[c]);
@@ -429,7 +433,13 @@ function chart() {
         )
           continue;
         boxes.push([a, b, a + width, b + height]);
-        if (Math.hypot(x - u, y - z) > (small ? 24 : 47))
+        if (V2) {
+          // Connect only distant labels, stopping just outside the text box.
+          const endX = Math.max(a - 3, Math.min(x, a + width + 3));
+          const endY = Math.max(b - 3, Math.min(y, b + height + 3));
+          if (Math.hypot(x - endX, y - endY) > (small ? 16 : 24))
+            svg += line(x, y, endX, endY, "#d1d5db", "none");
+        } else if (Math.hypot(x - u, y - z) > (small ? 24 : 47))
           svg += line(x, y, u, z, "#bcc1c8", "none");
         svg +=
           `<g stroke="white" stroke-width="4" paint-order="stroke" style="cursor:pointer" data-point="${pts.indexOf(t)}">` +
@@ -891,7 +901,7 @@ function about() {
     <h3>Benchmark versions</h3>
     <p><a href="#v1/tasks">V1</a> includes 170 tasks, mostly from 2025. <a href="#v2/tasks">V2</a> adds 80 tasks from 2026, each with changes across at least 10 files.</p>
     <h3>Reading the leaderboard</h3>
-    <p>Higher points have better pass rates. Points farther left cost less per task. The solid line marks the Pareto frontier, and the shifted log scale makes small cost differences easier to see. Select a point to explore its results.</p>
+    <p>Higher points have better pass rates. Points farther left cost less per task. The dark line marks the Pareto frontier, and the shifted log scale makes small cost differences easier to see. Select a point to explore its results.</p>
     <h3>Run data</h3>
     <p>For V2.0.1, each model configuration runs all 80 tasks three times with mini-swe-agent 2.4.6. The pass rate is the mean of the three rounds. The distribution shows how many tasks passed zero, one, two or three times.</p>
     <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p>
