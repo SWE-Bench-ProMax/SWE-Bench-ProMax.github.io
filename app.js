@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s),
   tip = $("#tip");
 const hf = "https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax",
   trajectoryDataset = hf + "-Trajectories",
-  repoUrl = "https://github.com/key4127/SWE-Bench-ProMax",
+  repoUrl = "https://github.com/SWE-Bench-ProMax/SWE-Bench-ProMax",
   paper = "https://arxiv.org/abs/2608.09802";
 const esc = (s) =>
   String(s)
@@ -886,25 +886,30 @@ function citation() {
   return `<section id="citation"><div class="sectionHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section>`;
 }
 function about() {
-  const example = tasks.v2.find(t => t.id === "cli__cli-c_0c2eea6");
+  const cliIdx = tasks.v2.findIndex(t => t.id === "cli__cli-c_0c2eea6");
+  const devIdx = tasks.v2.findIndex(t => t.id === "apache__devlake-8877");
+  const cliTask = tasks.v2[cliIdx];
+  const devTask = tasks.v2[devIdx];
   $("#content").innerHTML =
     `<section class="card prose">
-    <h3>Large-scale code refactoring</h3>
-    <p>SWE-Bench-ProMax tests whether coding agents can make coordinated changes across a real codebase. The tasks span C, C++, Go, Java, Python, Rust and TypeScript.</p>
+    <h3>Benchmark overview</h3>
+    <p>SWE-Bench-ProMax evaluates whether coding agents can perform coordinated, cross-file refactoring across seven languages (C, C++, Go, Java, Python, Rust and TypeScript) inside isolated offline Docker environments.</p>
+    <p><a href="#v1/tasks">V1</a> includes 170 tasks from post-2025 issues. <a href="#v2/tasks">V2 (v2.0.1)</a> adds 80 manually reviewed tasks from post-2026 issues, each modifying at least 10 files (averaging 38.9 files and 2,536 changed lines).</p>
+    <h3>Prompt design</h3>
+    <p>Real refactoring requests rarely enumerate every internal type or helper name. Rather than turning prompts into artificial checklists, we intentionally omit symbols that can be inferred directly from the task description or existing repository conventions (${link("https://hamel.dev/blog/posts/benchmarks/", "related discussion")}).</p>
     <section class="example">
-      <h4>${logo("github")} GitHub CLI · Building request URLs</h4>
-      <p>What happens when a branch name contains a slash or a hash sign? To delete <code>owner/branch#123</code>, the CLI must encode the entire reference as one URL component. Otherwise the server can interpret part of the name as a path or a fragment.</p>
-      <div class="pathExample"><code>heads/owner/branch#123</code> → <code>heads%2Fowner%2Fbranch%23123</code></div>
-      <p>The task asks the agent to build a shared <code>safeurl</code> package and update how commands construct URLs for branches, tags and workflow files. The reference patch changes ${example.files} files, excluding tests.</p>
-      <div class="exampleLinks">${link("https://github.com/cli/cli/commit/0c2eea6338a2323cfff000160b9b5a56a38d2a06", "Original commit · 0c2eea6")} ${link(hf + "/viewer/v2/test?row=" + example.row, "V2 task")}</div>
+      <h4>Inferring from the task description · <code>MutableSafeURL</code></h4>
+      <p>In <code>cli__cli-c_0c2eea6</code> (${cliTask.files} changed files), the prompt asks for a <code>SafeURL</code> interface with <em>mutable and immutable implementations</em>. Even though <code>MutableSafeURL</code> does not exist in <code>base_commit</code>, <b>27 / 27 runs across all 6 model families</b> independently defined both <code>MutableSafeURL</code> and <code>ImmutableSafeURL</code>.</p>
+      <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${cliIdx}/1">Inspect model patch</a> ${link("https://github.com/cli/cli/commit/0c2eea6338a2323cfff000160b9b5a56a38d2a06", "Original commit · 0c2eea6")} ${link(hf + "/viewer/v2/test?row=" + cliTask.row, "V2 task")}</div>
     </section>
-    <h3>Benchmark versions</h3>
-    <p><a href="#v1/tasks">V1</a> includes 170 tasks, mostly from 2025. <a href="#v2/tasks">V2</a> adds 80 tasks from 2026, each with changes across at least 10 files.</p>
-    <h3>Reading the leaderboard</h3>
-    <p>Higher points have better pass rates. Points farther left cost less per task. The dark line marks the Pareto frontier, and the shifted log scale makes small cost differences easier to see. Select a point to explore its results.</p>
-    <h3>Run data</h3>
-    <p>For V2.0.1, each model configuration runs all 80 tasks three times with mini-swe-agent 2.4.6. The pass rate is the mean of the three rounds. The distribution shows how many tasks passed zero, one, two or three times.</p>
-    <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation instructions")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact the authors")}</p>
+    <section class="example">
+      <h4>Inferring from repository conventions · <code>RootlyTaskData</code></h4>
+      <p>In <code>apache__devlake-8877</code> (${devTask.files} changed files), existing plugins in <code>base_commit</code> follow a consistent pattern: ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/github/tasks/task_data.go", "GithubTaskData")}, ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/gitlab/tasks/task_data.go", "GitlabTaskData")} and ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/jira/tasks/task_data.go", "JiraTaskData")}. When adding a new Rootly plugin, <b>27 / 27 runs across all 6 model families</b> inferred <code>RootlyTaskData</code> directly from sibling plugins, and 4 model families passed the full end-to-end plugin suite.</p>
+      <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${devIdx}/2">Inspect passing run</a> ${link(hf + "/viewer/v2/test?row=" + devTask.row, "V2 task")} ${link(repoUrl + "/blob/main/docs/prompt-design.md", "Prompt design notes")}</div>
+    </section>
+    <h3>Evaluation and data</h3>
+    <p>For V2.0.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (100% Golden Patch pass rate across 2,160 evaluations; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
+    <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation guide")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact")}</p>
     ${citation()}</section>`;
 }
 onhashchange = route;
