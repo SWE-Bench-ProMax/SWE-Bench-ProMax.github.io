@@ -753,13 +753,38 @@ td .modelName {
 }
 #citation {
   margin: 22px 0 28px;
-  padding: 20px;
+  padding: 14px 18px;
   border: 1px solid var(--line);
   border-radius: 12px;
   scroll-margin-top: 20px;
 }
+#citation summary.citeSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+#citation summary.citeSummary::-webkit-details-marker {
+  display: none;
+}
+#citation summary.citeSummary svg {
+  transition: transform 0.15s ease;
+}
+#citation[open] summary.citeSummary {
+  color: var(--ink);
+}
+#citation[open] summary.citeSummary svg {
+  transform: rotate(180deg);
+}
+#citation .citeBody {
+  margin-top: 12px;
+}
 #citation p {
-  margin: 12px 0;
+  margin: 0 0 12px;
 }
 #citation a {
   color: var(--accent);

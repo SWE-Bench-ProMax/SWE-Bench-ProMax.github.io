@@ -200,7 +200,7 @@ function route() {
     `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${page === "about" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${citation()}`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${citation(true)}`;
     compare();
   } else if (page === "about") about();
   else {
@@ -211,8 +211,13 @@ function route() {
     }
   }
   scrollTo(0, 0);
-  if ((overview || page === "about") && config === "citation")
-    $("#citation").scrollIntoView();
+  if ((overview || page === "about") && config === "citation") {
+    const el = $("#citation");
+    if (el) {
+      el.open = true;
+      el.scrollIntoView();
+    }
+  }
 }
 function toggleMenu() {
   $("#menu").hidden = !$("#menu").hidden;
@@ -882,8 +887,8 @@ const bibtex = `@misc{shi2026swebenchpromaxbenchmarkingagents,
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2608.09802},
 }`;
-function citation() {
-  return `<section id="citation"><div class="sectionHead"><h3>Cite this benchmark</h3><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><pre>${esc(bibtex)}</pre></section>`;
+function citation(collapsed = false) {
+  return `<details id="citation"${collapsed ? "" : " open"}><summary class="citeSummary"><span>Cite this benchmark</span>${I.ChevronDown}</summary><div class="citeBody"><div class="sectionHead"><p>Yuling Shi et al. (2026). ${link(paper, "SWE-Bench ProMax: Benchmarking Agents on Large-Scale Multilingual Code Refactoring")}</p><button onclick="copyText(this,bibtex)">Copy BibTeX</button></div><pre>${esc(bibtex)}</pre></div></details>`;
 }
 function about() {
   const cliIdx = tasks.v2.findIndex(t => t.id === "cli__cli-c_0c2eea6");
