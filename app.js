@@ -913,6 +913,8 @@ function about() {
     <h3>Evaluation and data</h3>
     <p>For V2.0.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (100% Golden Patch pass rate across 2,160 evaluations; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
     <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation guide")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact")}</p>
+    <h3>Submit to the leaderboard</h3>
+    <p>Community submissions are very welcome! Whether you evaluated a new model with a standard scaffold or built a new agent, method, or model for large-scale code refactoring, feel free to open a ${link(repoUrl + "/issues", "GitHub issue / PR")} or ${link("mailto:yuling.shi@sjtu.edu.cn", "email us")} with your predictions and trajectories to be listed.</p>
     ${citation()}</section>`;
 }
 onhashchange = route;
