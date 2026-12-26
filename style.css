@@ -980,7 +980,8 @@ article:has(.outcome) > .sub button {
 .runSort button {font-size:12px;padding:6px 9px;height:auto}
 .group {margin-bottom:9px;overflow:hidden}
 .group summary,.trial {display:grid;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;font-size:13px}
-.group summary {grid-template-columns:auto 1fr}
+.group summary {grid-template-columns:auto minmax(0,1fr) auto}
+.passCount {color:#465572;font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap}
 .group summary small {display:block;margin-top:4px;overflow-wrap:anywhere}
 .group summary b {font-size:14px;overflow-wrap:anywhere}
 .group summary::-webkit-details-marker {display:none}
@@ -998,7 +999,6 @@ article:has(.outcome) > .sub button {
  .trialModel {grid-column:1/-1}
  .trial svg {display:none}
  .sectionHead {flex-wrap:wrap}
- .group summary {grid-template-columns:auto minmax(0,1fr)}
  .runSort {gap:4px}
  .runSort button {padding:5px}
 }

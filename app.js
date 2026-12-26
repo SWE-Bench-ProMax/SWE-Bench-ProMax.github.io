@@ -697,7 +697,8 @@ function show() {
     `<div class="sub"><b>${summary}</b></div>${body}${total ? "" : '<p class="empty">No matches. Try removing a filter.</p>'}<div class="pager"><button aria-label="Previous page" ${num ? "" : "disabled"} onclick="num--;show();scrollTo(0,0)">${I.ChevronLeft}</button>${total ? start + 1 : 0}–${Math.min(total, start + 15)} of ${total}${runs && total ? `<label>Page <input type="number" min="1" max="${pages}" aria-label="Page number" value="${num+1}" onchange="jumpPage(this)" onkeydown="if(event.key==='Enter')this.blur()"> / ${pages}</label>` : ""}<button aria-label="Next page" ${start + 15 >= total ? "disabled" : ""} onclick="num++;show();scrollTo(0,0)">${I.ChevronRight}</button></div>`;
 }
 function runGroup(t, runs) {
-  return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span></summary>${runs.map(([k,n,p,time,calls]) =>
+  const passes = runs.filter(([, , passed]) => passed).length;
+  return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span class="passCount">${passes} ${passes === 1 ? "pass" : "passes"}</span></summary>${runs.map(([k,n,p,time,calls]) =>
     `<a class="trial" href="${runsLink(k)}/${t.row}/${n}"><span class="trialModel"><b>${runModel(k)}</b><span class="effort">${level(k)}</span></span><span>Round ${n}</span><span>${calls} calls · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
 }
 function badge(p) {
