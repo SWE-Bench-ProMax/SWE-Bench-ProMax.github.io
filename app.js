@@ -905,12 +905,12 @@ function about() {
     <section class="example">
       <h4>Inferring from the task description · <code>MutableSafeURL</code></h4>
       <p>In <code>cli__cli-c_0c2eea6</code> (${cliTask.files} changed files), the prompt asks for a <code>SafeURL</code> interface with <em>mutable and immutable implementations</em>. Even though <code>MutableSafeURL</code> does not exist in <code>base_commit</code>, <b>27 / 27 runs across all 6 model families</b> independently defined both <code>MutableSafeURL</code> and <code>ImmutableSafeURL</code>.</p>
-      <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${cliIdx}/1">Inspect model patch</a> ${link("https://github.com/cli/cli/commit/0c2eea6338a2323cfff000160b9b5a56a38d2a06", "Original commit · 0c2eea6")} ${link(hf + "/viewer/v2/test?row=" + cliTask.row, "V2 task")}</div>
+      <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${cliIdx}/1">Inspect run</a> ${link(hf + "/viewer/v2/test?row=" + cliTask.row, "V2 task")}</div>
     </section>
     <section class="example">
       <h4>Inferring from repository conventions · <code>RootlyTaskData</code></h4>
       <p>In <code>apache__devlake-8877</code> (${devTask.files} changed files), existing plugins in <code>base_commit</code> follow a consistent pattern: ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/github/tasks/task_data.go", "GithubTaskData")}, ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/gitlab/tasks/task_data.go", "GitlabTaskData")} and ${link("https://github.com/apache/incubator-devlake/blob/420e494b4ede9a16c4bfb59de099c797bcd7f5f1/backend/plugins/jira/tasks/task_data.go", "JiraTaskData")}. When adding a new Rootly plugin, <b>27 / 27 runs across all 6 model families</b> inferred <code>RootlyTaskData</code> directly from sibling plugins, and 4 model families passed the full end-to-end plugin suite.</p>
-      <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${devIdx}/2">Inspect passing run</a> ${link(hf + "/viewer/v2/test?row=" + devTask.row, "V2 task")} ${link(repoUrl + "/blob/main/docs/prompt-design.md", "Prompt design notes")}</div>
+      <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${devIdx}/2">Inspect run</a> ${link(hf + "/viewer/v2/test?row=" + devTask.row, "V2 task")}</div>
     </section>
     <h3>Evaluation and data</h3>
     <p>For V2.0.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (100% Golden Patch pass rate across 2,160 evaluations; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
