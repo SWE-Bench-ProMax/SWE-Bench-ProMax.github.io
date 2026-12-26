@@ -286,7 +286,7 @@ function ranking() {
 function chart() {
   document.querySelectorAll(".chart").forEach((el) => {
     const w = el.clientWidth,
-      h = el.closest("dialog") ? Math.max(380, innerHeight - 210) : w < 460 ? 380 : 320,
+      h = el.closest("dialog") ? Math.max(440, innerHeight - 210) : w < 460 ? 430 : 410,
       small = w < 730,
       L = 44,
       R = w - 26,
