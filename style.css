@@ -949,7 +949,7 @@ article h3 img {
   border-radius: 6px;
   padding: 5px;
 }
-article:has(#trajectory) > .sub {
+article:has(.outcome) > .sub {
   position: sticky;
   top: 0;
   background: white;
@@ -957,7 +957,7 @@ article:has(#trajectory) > .sub {
   padding-block: 6px;
   flex-wrap: nowrap;
 }
-article:has(#trajectory) > .sub button {
+article:has(.outcome) > .sub button {
   flex-shrink: 0;
 }
 @media (max-width: 1120px) {
@@ -1051,7 +1051,7 @@ article:has(#trajectory) > .sub button {
 .traceTabs [aria-pressed=true] {color:var(--accent);background:#eef3ff;border-color:#cad8fc}
 .group {margin-bottom:9px;overflow:hidden}
 .group summary,.trial {display:grid;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;font-size:13px}
-.group summary {grid-template-columns:auto 1fr auto}
+.group summary {grid-template-columns:auto 1fr}
 .group summary small {display:block;margin-top:4px;overflow-wrap:anywhere}
 .group summary b {font-size:14px;overflow-wrap:anywhere}
 .group summary::-webkit-details-marker {display:none}
@@ -1076,7 +1076,7 @@ article:has(#trajectory) > .sub button {
  .trial b {grid-column:1/-1}
  .trial svg {display:none}
  .traceHead {flex-wrap:wrap}
- .group summary {grid-template-columns:auto minmax(0,1fr) auto}
+ .group summary {grid-template-columns:auto minmax(0,1fr)}
  .runSort {gap:4px}
  .runSort button {padding:5px}
 }
@@ -1091,7 +1091,6 @@ article:has(#trajectory) > .sub button {
   .stats {font-size:clamp(11px,3.1vw,12px)}
   .stats i {margin:0 2px}
 }
-.traceTabs .expandLog {margin-left:auto}
 .timeline summary {cursor:pointer; padding:11px 14px; font-size:13px;color:var(--muted)}
 .timeline details {border-bottom:1px solid var(--line)}
 .timeline summary:hover,.timeline details[open] summary {background:#f5f8ff}
@@ -1109,16 +1108,54 @@ article:has(#trajectory) > .sub button {
 .timeline details section {border-bottom:0}
 .traceList button.step {width:100%;height:auto;white-space:normal;border-radius:0;box-shadow:none;text-align:left;justify-content:normal}
 .traceList button.step:hover {background:#f5f8ff}
-dialog.reading {width:min(1200px,96vw);height:94dvh;max-height:94dvh}
-dialog.reading article {display:flex;flex-direction:column;height:100%;padding-block:10px}
-dialog.reading article > :not(.sub,#trajectory) {display:none}
-dialog.reading #trajectory {display:flex;flex-direction:column;min-height:0;flex:1;margin:0;padding-bottom:4px}
-dialog.reading :is(.conversation,.traceList) {flex:1;height:auto;max-height:none;min-height:0}
-dialog.reading .summaryView:not([hidden]) {display:flex;flex-direction:column;min-height:0}
 @media(max-width:500px) {
  .timeline summary {padding:10px}
  .timeline summary:has(code) {gap:6px}
  .timeline code {grid-column:2/-1}
  .traceTabs {gap:4px}
  .traceTabs button {font-size:11px;padding-inline:6px}
+}
+.runPage {margin-top:26px;overflow-wrap:anywhere}
+.runPage h1 {font-size:clamp(24px,3vw,34px);margin:18px 0 6px;letter-spacing:-.8px}
+.runPage h1 .status {vertical-align:middle;letter-spacing:0}
+.runPage small,.runMeta span {font-size:13px;color:var(--muted)}
+.runMeta {display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 20px;margin:20px 0}
+.runMeta b {font-size:16px}
+.runContext {border:1px solid var(--line);border-radius:10px;padding:0 16px}
+.runContext details {margin:0}
+.runContext details+details {border-top:1px solid var(--line)}
+.runContext details[open] {padding-bottom:14px}
+.runContext summary {cursor:pointer;font-size:13px;font-weight:550;color:var(--accent);padding:11px 0}
+.runContext .description {line-height:1.6}
+.runContext .scroll {margin-top:10px}
+.runPage #trajectory {padding-top:16px;scroll-margin-top:0}
+.runPage .traceTabs {position:sticky;top:0;background:white;padding:10px 0;margin:4px 0 0;z-index:2}
+.traceTabs .toTop {margin-left:auto}
+.runPage :is(.conversation,.traceList) {height:auto;max-height:none;overflow:visible}
+.runPage .timeline details {scroll-margin-top:58px}
+.runPage .timeline strong {white-space:normal;justify-content:start;min-width:0}
+.runPage .timeline summary:has(code) {grid-template-columns:12px auto minmax(0,1fr) auto auto}
+.runPage .conversation pre {font-size:13px;line-height:1.6}
+.runPage .conversation .assistant pre {font-size:14px}
+.runPage .step {justify-items:start;grid-template-columns:40px minmax(0,1fr) 76px 70px}
+.runPage .step div {text-align:left;min-width:0}
+.runPage .step b {white-space:normal}
+.runPage .step small {display:block}
+#returnList {color:var(--accent)}
+@media(max-width:650px) {
+ .runPage {margin-top:14px}
+ .runPage .step {grid-template-columns:22px minmax(0,1fr) 48px 52px}
+ .runPage .step small,.runPage .traceTabs button {font-size:11px}
+ .runPage .conversation pre {font-size:12px}
+ .runPage .traceTabs {gap:4px}
+ .runPage .traceTabs button {padding-inline:6px}
+ .runPage .traceTabs .toTop {margin-left:0}
+ .runContext {padding:0 10px}
+ .runContext :is(th,td) {padding:7px 3px;white-space:normal;font-size:12px}
+ .runContext .status {font-size:11px;padding:4px 3px}
+ .runPage .timeline small {font-size:11px}
+}
+@media(min-width:800px) {
+ .runContext:not(:has(details[open])) {display:flex;align-items:center;gap:32px}
+ .runContext:not(:has(details[open])) details {border:0}
 }

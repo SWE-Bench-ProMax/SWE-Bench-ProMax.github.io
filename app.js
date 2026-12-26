@@ -90,7 +90,49 @@ const tabs = {
   runs: "Runs",
   about: "About",
 };
+// Save the list entry before following a run. Native links also support opening
+// multiple trajectories in separate tabs without changing the current list.
+document.addEventListener("click", event => {
+  const link = event.target.closest("a.trial, a.outcome");
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+      event.shiftKey || event.altKey || $("#trajectory")) return;
+  event.preventDefault();
+  const snapshot = {
+    y: scrollY, num, listSort, listDir, query: $(".filters input[type=search]")?.value,
+    filters: [...document.querySelectorAll(".filters select")].map(el => el.value),
+    open: [...document.querySelectorAll(".group[open]")].map(el => el.dataset.row),
+    task: dialog.open ? Number(link.hash.split("/")[3]) : null,
+    offset: dialog.scrollTop,
+  };
+  history.replaceState({snapshot}, "");
+  history.pushState({from:page}, "", link.href);
+  route();
+});
+
+function restoreList(state) {
+  const search = $(".filters input[type=search]");
+  if (search) {
+    search.value = state.query;
+    q = search.value.trim().toLowerCase();
+  }
+  [languageFilter, model="", effort="", round="", result=""] = state.filters;
+  document.querySelectorAll(".filters select").forEach((el, i) => {
+    el.value = state.filters[i];
+    el.parentElement.querySelector("span").textContent = el.selectedOptions[0].text;
+  });
+  ({num, listSort, listDir} = state);
+  show();
+  for (const group of document.querySelectorAll(".group"))
+    group.open = state.open.includes(group.dataset.row);
+  if (state.task != null) {
+    detail(state.task);
+    dialog.scrollTop = state.offset;
+  }
+  scrollTo(0, state.y);
+}
+
 function route() {
+  document.title = "SWE-Bench-ProMax";
   const url = new URL(location.href);
   if (url.searchParams.has("v")) {
     url.searchParams.delete("v");
@@ -129,6 +171,11 @@ function route() {
     link(hf, "Hugging Face") +
     link(repoUrl, "GitHub") +
     link("mailto:yuling.shi@sjtu.edu.cn", "Contact");
+  if (V2 && page === "runs" && model && /^\d+$/.test(task) && /^[123]$/.test(trial) && list[Number(task)]) {
+    runPage(Number(task), Number(config), Number(trial));
+    scrollTo(0, 0);
+    return;
+  }
   let version = `<label class="control">${I.Database} Dataset <strong>${v.toUpperCase()}</strong>${I.ChevronDown}<select aria-label="Dataset version" onchange="location.hash=this.value+'/${page}'"><option value="v2">V2</option><option value="v1" ${V2 ? "" : "selected"}>V1</option></select></label>`;
   const allTasks = [...tasks.v1, ...tasks.v2];
   const stats = `<div class="stats">${I.Boxes}<b>${allTasks.length} tasks</b><span>(<a href="#v1/tasks">V1: ${tasks.v1.length}</a> + <a href="#v2/tasks">V2: ${tasks.v2.length}</a>)</span><i></i>${I.FolderGit2}<span>${unique(allTasks.map(t => t.repo)).length} repos<span class="suffix">itories</span></span><i></i>${I.CodeXml}<span>${unique(allTasks.map(t => t.lang)).length} lang<span class="suffix">uage</span>s</span></div>`;
@@ -143,9 +190,13 @@ function route() {
       `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend"><b></b>Pareto frontier <em></em>Other configurations</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note">${I.Info}${V2 ? "V2.0.1 · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>`;
     compare();
   } else if (page === "about") about();
-  else explore();
-  if (V2 && page === "runs" && model && /^\d+$/.test(task) && /^[123]$/.test(trial) && list[Number(task)])
-    detail(Number(task), Number(config), Number(trial), true);
+  else {
+    explore();
+    if (history.state?.snapshot) {
+      restoreList(history.state.snapshot);
+      return;
+    }
+  }
   scrollTo(0, 0);
   if (page === "about" && config === "citation")
     $("#citation").scrollIntoView();
@@ -452,8 +503,6 @@ onresize = () => {
 onscroll = () => (tip.hidden = true);
 dialog.onclose = () => {
   if (dialog.open) return;
-  if (page === "runs" && location.hash.split("/").length === 5)
-    history.replaceState(null, "", location.hash.split("/").slice(0,3).join("/"));
   tip.hidden = true;
   document.body.append(tip);
   dialog.innerHTML = "";
@@ -486,11 +535,11 @@ function explore() {
     return;
   }
   $("#content").innerHTML =
-    `<p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : "V2.0.1 · 9 configurations · 3 rounds each · mini-swe-agent 2.4.6. Expand a task and select a run to view its trajectory and patch."}</p>
+    `<p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `V2.0.1 · ${configs.length} configurations · 3 rounds each · mini-swe-agent 2.4.6. Expand a task and select a run to open its trajectory.`}</p>
  <div class="filters">${!V2 || page === "runs" ? `<label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>` : ""}
  ${filter("languageFilter", "All languages", unique(list.map((t) => t.lang)).sort())}
  ${page === "runs" ? filter("model", "All models", runNames, model) + filter("effort", "All efforts", efforts, effort) + filter("round", "All rounds", [1, 2, 3]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
- <button onclick="location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div><div id="configSummary"></div><div id="results"></div>`;
+ <button onclick="history.replaceState(null,'');location.hash==='#'+v+'/'+page?route():location.hash=v+'/'+page" aria-label="Reset filters" title="Reset filters">${I.RotateCcw}</button></div><div id="configSummary"></div><div id="results"></div>`;
   show();
 }
 function sortList(key) {
@@ -565,24 +614,23 @@ function show() {
   }
   const items = runs ? [...groups.keys()].map(i => list[i]) : filtered;
   const start = num * 15, total = items.length, pages = Math.ceil(total / 15);
-  const passed = runs ? filtered.filter(t => t.r[2]).length : 0;
   const count = filtered.length;
   const slice = items.slice(start, start + 15);
   const summary = runs
-    ? `${total} tasks · ${count.toLocaleString()} runs${count ? " · " + passed + " passed (" + (100 * passed / count).toFixed(2) + "%)" : ""}`
+    ? `${total} tasks · ${count.toLocaleString()} runs`
     : `${total} tasks`;
   const body = runs
     ? `<div class="runSort">Sort by <button onclick="listSort='';num=0;show()">Task</button>${["Model calls", "Observed time"].map(key => `<button onclick="sortList('${key}')">${key}${listSort !== key ? I.ArrowUpDown : listDir === 1 ? I.ArrowUp : I.ArrowDown}</button>`).join("")}</div>` +
       slice.map(t => runGroup(t, groups.get(t.row))).join("")
     : `<div class="card scroll"><table><thead><tr>${["Repository / Task", "Language", "Files changed", "Description"].map(listHeading).join("")}</tr></thead><tbody>${slice.map(t =>
-      `<tr class="click" onclick="detail(${t.row},-1,0)"><td><button>${esc(t.repo)}</button><small>${esc(t.id)}</small></td><td>${t.lang}</td><td>${t.files}</td><td><div class="clip">${esc(t.text.slice(0, 240))}</div></td></tr>`).join("")}</tbody></table></div>`;
+      `<tr class="click" onclick="detail(${t.row})"><td><button>${esc(t.repo)}</button><small>${esc(t.id)}</small></td><td>${t.lang}</td><td>${t.files}</td><td><div class="clip">${esc(t.text.slice(0, 240))}</div></td></tr>`).join("")}</tbody></table></div>`;
   $("#results").classList.toggle("taskList", V2 && !runs);
   $("#results").innerHTML =
-    `<div class="sub"><b>${summary}</b>${runs ? "<small>Reference patches passed all 2,160 evaluations</small>" : ""}</div>${body}${total ? "" : '<p class="empty">No matches. Try removing a filter.</p>'}<div class="pager"><button aria-label="Previous page" ${num ? "" : "disabled"} onclick="num--;show();scrollTo(0,0)">${I.ChevronLeft}</button>${total ? start + 1 : 0}–${Math.min(total, start + 15)} of ${total}${runs && total ? `<label>Page <input type="number" min="1" max="${pages}" aria-label="Page number" value="${num+1}" onchange="jumpPage(this)" onkeydown="if(event.key==='Enter')this.blur()"> / ${pages}</label>` : ""}<button aria-label="Next page" ${start + 15 >= total ? "disabled" : ""} onclick="num++;show();scrollTo(0,0)">${I.ChevronRight}</button></div>`;
+    `<div class="sub"><b>${summary}</b></div>${body}${total ? "" : '<p class="empty">No matches. Try removing a filter.</p>'}<div class="pager"><button aria-label="Previous page" ${num ? "" : "disabled"} onclick="num--;show();scrollTo(0,0)">${I.ChevronLeft}</button>${total ? start + 1 : 0}–${Math.min(total, start + 15)} of ${total}${runs && total ? `<label>Page <input type="number" min="1" max="${pages}" aria-label="Page number" value="${num+1}" onchange="jumpPage(this)" onkeydown="if(event.key==='Enter')this.blur()"> / ${pages}</label>` : ""}<button aria-label="Next page" ${start + 15 >= total ? "disabled" : ""} onclick="num++;show();scrollTo(0,0)">${I.ChevronRight}</button></div>`;
 }
 function runGroup(t, runs) {
-  return `<details class="card group"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span>${runs.filter(r => r[2]).length} / ${runs.length} passed</span></summary>${runs.map(([k,n,p,time,calls]) =>
-    `<button class="trial" onclick="detail(${t.row},${k},${n})"><b>${runModel(k)} · ${level(k)}</b><span>Round ${n}</span><span>${calls} calls · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</button>`).join("")}</details>`;
+  return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span></summary>${runs.map(([k,n,p,time,calls]) =>
+    `<a class="trial" href="#v2/runs/${k}/${t.row}/${n}"><b>${runModel(k)} · ${level(k)}</b><span>Round ${n}</span><span>${calls} calls · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
 }
 function badge(p) {
   return (
@@ -593,18 +641,20 @@ function badge(p) {
     "</span>"
   );
 }
-function detail(i, k, n, focusTrace = false) {
-  let t = list[i];
-  let run = t.runs.find((r) => r[0] === k && r[1] === n);
+function detail(i) {
+  const t = list[i];
   pop(
     esc(t.repo),
     `<small>${esc(t.id)} · ${t.lang} · ${t.files} files</small><p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} &nbsp; ${link(hf + "/viewer/" + v + "/test?row=" + i, "Dataset row")}</p>` +
       (V2 ? `<details class="patch" ontoggle="if(this.open)loadPatch(this,${i},-1,0)"><summary>Reference patch · ${t.files} files</summary><div></div></details>` : "") +
-      (run
-        ? `<p>${badge(run[2])} ${runModel(k)} · ${level(k)} · Round ${n} · ${run[4]} model calls ${run[3] === null ? "" : "· " + run[3] + "s observed"}</p><details class="patch" ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details>`
-        : "") +
-      (V2
-        ? `<h4>Run outcomes</h4><small>Open a Passed or Failed result to see the trajectory and model patch.</small><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th></tr></thead><tbody>${indices
+      (V2 ? outcomes(i) : "") +
+      `<h4>Task description</h4><div class="description">${esc(t.text)}</div>`,
+  );
+}
+
+function outcomes(i, k = -1) {
+  const t = list[i];
+  return `<h4>Run outcomes</h4><small>Open a Passed or Failed result to see the trajectory and model patch.</small><div class="scroll"><table><thead><tr><th>Model</th><th>Effort</th><th>R1</th><th>R2</th><th>R3</th></tr></thead><tbody>${indices
             .map(
               (j) =>
                 `<tr class="${j === k ? "selectedRun" : ""}"><td>${runModel(j)}</td><td>${level(j)}</td>${[
@@ -615,22 +665,42 @@ function detail(i, k, n, focusTrace = false) {
                     return (
                       "<td>" +
                       (r
-                        ? `<button class="outcome" aria-label="${runModel(j)} ${level(j)} round ${b}, ${r[2] ? "passed" : "failed"}, view trajectory" onclick="detail(${i},${j},${b},true)">${badge(r[2])}</button>`
+                        ? `<a class="outcome" aria-label="${runModel(j)} ${level(j)} round ${b}, ${r[2] ? "passed" : "failed"}, view trajectory" href="#v2/runs/${j}/${i}/${b}">${badge(r[2])}</a>`
                         : "—") +
                       "</td>"
                     );
                   })
                   .join("")}</tr>`,
             )
-            .join("")}</tbody></table></div>`
-        : "") +
-      (run ? '<section id="trajectory"></section>' : "") +
-      `<h4>Task description</h4><div class="description">${esc(t.text)}</div>`,
-  );
-  if (run) {
-    trajectory(i, k, n);
-    if (focusTrace) $("#trajectory").scrollIntoView({block:"start"});
-  }
+            .join("")}</tbody></table></div>`;
+}
+
+function runPage(i, k, n) {
+  const t = list[i];
+  const run = t.runs.find(r => r[0] === k && r[1] === n);
+  const name = runModel(k) + " · " + level(k) + " · Round " + n;
+  const from = history.state?.from;
+  document.title = t.id + " · " + name + " · ProMax";
+  main.innerHTML = `<div class="runPage">
+    <div class="traceHead"><a href="${from === 'tasks' ? '#v2/tasks' : '#v2/runs/'+k}" id="returnList">← ${from === 'tasks' ? 'Task explorer' : 'Runs'}</a>
+    <button onclick="copyText(this,location.origin+location.pathname+location.hash)">Copy link</button></div>
+    <h1>${esc(t.repo)} <span>${badge(run[2])}</span></h1>
+    <small>${esc(t.id)} · ${t.lang}</small>
+    <div class="runMeta"><b>${name}</b><span>${run[4]} model calls${run[3] === null ? "" : " · " + run[3] + "s observed"}</span></div>
+    <div class="runContext">
+      <details><summary>Task description</summary><div class="description">${esc(t.text)}</div>
+      <p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} · ${link(hf + "/viewer/v2/test?row=" + i, "Dataset row")}</p></details>
+      <details class="patch" ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details>
+      <details class="patch" ontoggle="if(this.open)loadPatch(this,${i},-1,0)"><summary>Reference patch · ${t.files} files</summary><div></div></details>
+      <details><summary>Other runs</summary>${outcomes(i,k)}</details>
+    </div>
+    <section id="trajectory" aria-label="Trajectory"></section></div>`;
+  if (from) $("#returnList").onclick = event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.back();
+  };
+  trajectory(i,k,n);
 }
 function configKey(i, e) {
   if (!V2) return -1;
@@ -811,8 +881,7 @@ async function conversation(target, i, k, n, steps) {
       const card = cards[j];
       if (!card) return;
       card.open = true;
-      card.scrollIntoView({block:"nearest"});
-      target.scrollTop += card.getBoundingClientRect().top - target.getBoundingClientRect().top - 1;
+      card.scrollIntoView({block:"start"});
       card.firstChild.focus({preventScroll:true});
     };
     if (target.pending != null && !target.hidden) target.jump(target.pending);
@@ -829,8 +898,7 @@ async function trajectory(i, k, n) {
     if (!response.ok) throw Error(response.status);
     const [status, steps, inputs, outputs] = await response.json();
     if (!panel.isConnected) return;
-    panel.innerHTML = `<div class="traceHead"><h4>${runModel(k)} · ${level(k)} · R${n}</h4><button onclick="copyText(this,location.origin+location.pathname+'#v2/runs/${k}/${i}/${n}')">Copy link</button></div>
-    <small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><div class="traceTabs"><button aria-pressed="true">Timeline</button><button aria-pressed="false">Steps (${steps.length})</button><button aria-pressed="false">Raw log</button><button class="expandLog" aria-label="Expand trajectory" title="Expand trajectory">${I.Maximize2}</button></div>
+    panel.innerHTML = `<small>${inputs.toLocaleString()} input tokens · ${outputs.toLocaleString()} output tokens · ${esc(status)}</small><div class="traceTabs"><button aria-pressed="true">Timeline</button><button aria-pressed="false">Steps (${steps.length})</button><button aria-pressed="false">Raw log</button><button class="toTop" onclick="scrollTo(0,0)">↑ Top</button></div>
     <div class="conversation timeline" tabindex="0"></div><div class="conversation rawLog" tabindex="0" hidden></div><div class="summaryView" hidden>
     <div class="filters"><label><input type="checkbox"> Nonzero exits</label></div>
     <div class="traceList" tabindex="0"></div></div>`;
@@ -840,18 +908,12 @@ async function trajectory(i, k, n) {
     const buttons = panel.querySelectorAll(".traceTabs [aria-pressed]");
     buttons.forEach((button, j) => button.onclick = () => {
       if (views[j].hidden === false) return;
+      const pinned = panel.querySelector(".traceTabs").getBoundingClientRect().top <= 1;
       if (!views[2].hidden || j === 2) panel.switchLog?.(j === 2);
       views.forEach((view, index) => view.hidden = j !== index);
+      if (pinned) panel.scrollIntoView({block:"start"});
       buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
     });
-    const expand = panel.querySelector(".expandLog");
-    expand.onclick = () => {
-      const wide = dialog.classList.toggle("reading");
-      expand.innerHTML = wide ? "Restore" : I.Maximize2;
-      expand.title = wide ? "Restore layout" : "Expand trajectory";
-      expand.setAttribute("aria-label", expand.title);
-      if (!wide) panel.scrollIntoView({block:"start"});
-    };
     panel.querySelector(".traceList").onclick = event => {
       const row = event.target.closest("[data-step]");
       if (!row) return;
