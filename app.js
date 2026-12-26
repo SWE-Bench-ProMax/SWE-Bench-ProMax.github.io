@@ -698,7 +698,7 @@ function show() {
 }
 function runGroup(t, runs) {
   const passes = runs.filter(([, , passed]) => passed).length;
-  return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span class="passCount">${passes} ${passes === 1 ? "pass" : "passes"}</span></summary>${runs.map(([k,n,p,time,calls]) =>
+  return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span class="passCount" title="Passed runs / total runs">${passes}/${runs.length}</span></summary>${runs.map(([k,n,p,time,calls]) =>
     `<a class="trial" href="${runsLink(k)}/${t.row}/${n}"><span class="trialModel"><b>${runModel(k)}</b><span class="effort">${level(k)}</span></span><span>Round ${n}</span><span>${calls} calls · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
 }
 function badge(p) {
