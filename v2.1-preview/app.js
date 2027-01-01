@@ -954,15 +954,15 @@ function renderAuditDropChart() {
       const cls = relAbs < 5 ? "low" : relAbs < 15 ? "mid" : "high";
       const dStr = m.abs_delta_pp < 0 ? `−${Math.abs(m.abs_delta_pp).toFixed(2)} pp` : "0.00 pp";
       const hatch = `repeating-linear-gradient(-45deg, ${tint}, ${tint} 3px, ${col}33 3px, ${col}33 4.5px)`;
-      return `<div class="adRow">
-        <div class="adRank">#${m.rank_audited}${rdelta}</div>
-        <div class="adModel">${logo(iconByModel[m.model] || "openai")}<div class="mtxt"><div class="mname">${esc(m.model)}</div><div class="meff">${esc(m.effort)} effort</div></div></div>
-        <div class="adTrack">
-          <div class="adSolid" style="width:${wAudit.toFixed(2)}%;background:${col};${wDrop < 0.01 ? "border-radius:4px;" : ""}">${m.audit_mean_pct.toFixed(2)}%</div>
-          ${wDrop > 0.01 ? `<div class="adDrop" style="left:${wAudit.toFixed(2)}%;width:${wDrop.toFixed(2)}%;background:${hatch};border-color:${col};"></div>` : ""}
-          <span class="adOrig" style="left:calc(${wOrig.toFixed(2)}% + 7px);">${m.orig_mean_pct.toFixed(2)}%</span>
+      return `<div class="cmpRow">
+        <div class="cmpRank">#${m.rank_audited}${rdelta}</div>
+        <div class="cmpModel">${logo(iconByModel[m.model] || "openai")}<div class="mtxt"><div class="mname">${esc(m.model)}</div><div class="meff">${esc(m.effort)} effort</div></div></div>
+        <div class="cmpTrack">
+          <div class="cmpSolid" style="width:${wAudit.toFixed(2)}%;background:${col};${wDrop < 0.01 ? "border-radius:4px;" : ""}">${m.audit_mean_pct.toFixed(2)}%</div>
+          ${wDrop > 0.01 ? `<div class="cmpDrop" style="left:${wAudit.toFixed(2)}%;width:${wDrop.toFixed(2)}%;background:${hatch};border-color:${col};"></div>` : ""}
+          <span class="cmpOrig" style="left:calc(${wOrig.toFixed(2)}% + 7px);">${m.orig_mean_pct.toFixed(2)}%</span>
         </div>
-        <div class="adDeltaCol"><span class="dropPill ${cls}">${dStr} <span class="kills">(${m.rel_drop_pct.toFixed(1)}%)</span></span></div>
+        <div class="cmpDeltaCol"><span class="dropPill ${cls}">${dStr} <span class="kills">(${m.rel_drop_pct.toFixed(1)}%)</span></span></div>
       </div>`;
     })
     .join("");

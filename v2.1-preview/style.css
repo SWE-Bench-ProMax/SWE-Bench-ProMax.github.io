@@ -1448,7 +1448,7 @@ article:has(.outcome) > .sub button {
   background: repeating-linear-gradient(-45deg, #f1f5f9, #f1f5f9 3px, #cbd5e1 3px, #cbd5e1 4.5px);
   border: 1.5px dashed #475569;
 }
-.adRow {
+.cmpRow {
   display: grid;
   grid-template-columns: 64px 206px 1fr 164px;
   align-items: center;
@@ -1456,31 +1456,31 @@ article:has(.outcome) > .sub button {
   border-bottom: 1px solid #f1f5f9;
   gap: 8px;
 }
-.adRow:last-child { border-bottom: 0; }
-.adRank { font-weight: 700; font-size: 13.5px; color: #0f172a; white-space: nowrap; }
-.adModel { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.adModel .mtxt { min-width: 0; }
-.adModel .mname { font-size: 13.5px; font-weight: 620; color: #0f172a; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adModel .meff { font-size: 11.5px; color: #64748b; line-height: 1.2; margin-top: 1px; }
-.adTrack { position: relative; width: 100%; height: 24px; background: #f8fafc; border-radius: 5px; }
-.adSolid {
+.cmpRow:last-child { border-bottom: 0; }
+.cmpRank { font-weight: 700; font-size: 13.5px; color: #0f172a; white-space: nowrap; }
+.cmpModel { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.cmpModel .mtxt { min-width: 0; }
+.cmpModel .mname { font-size: 13.5px; font-weight: 620; color: #0f172a; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmpModel .meff { font-size: 11.5px; color: #64748b; line-height: 1.2; margin-top: 1px; }
+.cmpTrack { position: relative; width: 100%; height: 24px; background: #f8fafc; border-radius: 5px; }
+.cmpSolid {
   position: absolute; left: 0; top: 0; bottom: 0;
   border-radius: 4px 0 0 4px;
   display: flex; align-items: center; justify-content: flex-end;
   padding-right: 7px; color: #fff; font-size: 11.8px; font-weight: 700;
   font-variant-numeric: tabular-nums; z-index: 2;
 }
-.adDrop {
+.cmpDrop {
   position: absolute; top: 0; bottom: 0;
   border-top: 1.8px dashed; border-right: 1.8px dashed; border-bottom: 1.8px dashed;
   border-left: 1.5px solid #fff; border-radius: 0 4px 4px 0; z-index: 1;
 }
-.adOrig {
+.cmpOrig {
   position: absolute; top: 50%; transform: translateY(-50%);
   font-size: 11.5px; font-weight: 600; color: #64748b;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.adDeltaCol { display: flex; justify-content: flex-end; }
+.cmpDeltaCol { display: flex; justify-content: flex-end; }
 
 /* Audit Suites & Evidence Explorer */
 .auditKpis {
@@ -1595,9 +1595,9 @@ article:has(.outcome) > .sub button {
   background: #fff1f2; color: #9f1239; border: 1px solid #fecdd3;
 }
 @media (max-width: 820px) {
-  .adRow { grid-template-columns: 52px 1fr; row-gap: 6px; padding: 10px 0; }
-  .adTrack { grid-column: 1 / -1; }
-  .adDeltaCol { grid-column: 1 / -1; justify-content: flex-start; }
+  .cmpRow { grid-template-columns: 52px 1fr; row-gap: 6px; padding: 10px 0; }
+  .cmpTrack { grid-column: 1 / -1; }
+  .cmpDeltaCol { grid-column: 1 / -1; justify-content: flex-start; }
   .auditKpis { grid-template-columns: repeat(2, 1fr); }
   .auditSearch { width: 100%; min-width: 0; }
 }
