@@ -62,17 +62,12 @@ function renderV21AuditBlogHtml() {
       <p>The deeper issue is that different models find different weird ways to pass weak tests. Many RL training pipelines grade code with the same narrow PR tests, so models pick up habits like stopping as soon as local tests pass, guessing around hidden checks, or skipping untested paths. Both METR${cite(4)} and Anthropic${cite(5)} have shown how RL in weak test environments pushes models toward these reward-hacking shortcuts. You rarely know what shortcuts a model will invent until you read its actual patches. Just like laws get updated after people find gaps in them, benchmark tests also need to evolve by checking passing patches.</p>
 
       <h2>How we audited V2.1</h2>
-      <p>Following recent benchmark audits such as June Kim's audit of DeepSWE${cite(6)} and Tokenless's EnvCheck${cite(7)}, we paired agent-assisted patch review with manual verification across all passing V2 runs:</p>
+      <p>Following recent benchmark audits like June Kim's audit of DeepSWE${cite(6)} and Tokenless's EnvCheck${cite(7)}, we used a two-step workflow. First, coding agents reviewed passing patches against the task description, base repository, and original tests to flag missing behavior or shortcuts and draft new checks. Second, we ran an adversarial review (trying to defend each flagged patch as a valid fix) followed by manual inspection, cutting any check that could reject a legitimate solution.</p>
+      <p>Every check we kept follows three rules:</p>
       <ul>
-        <li><b>Agent review and draft checks:</b> Coding agents read each passing patch alongside the task description, base repository, and original PR tests to spot missing requirements, broken behavior, or shortcuts, and proposed new checks.</li>
-        <li><b>Adversarial review and human check:</b> Every proposed check went through adversarial review (trying to defend the failing model patch as a valid alternative) and manual inspection. Anything that could reject a valid solution was cut.</li>
-        <li><b>Offline verification:</b> Every kept audit suite runs inside the same offline Docker container (<code>--network none</code>) and passes the reference patch (28/28 pass) before re-grading all 2,400 runs.</li>
-      </ul>
-      <p>Three rules guided what made it into V2.1:</p>
-      <ul>
-        <li><b>Grounded in the task or repository:</b> Every check must come directly from the task description, an existing contract in the base repository, or a clear runtime or memory bug. Style preferences and unspecified internal names are never tested.</li>
-        <li><b>Test real behavior, not code text:</b> We check compiled and runtime behavior instead of brittle string matching, so different valid implementations all pass.</li>
-        <li><b>When in doubt, keep the pass:</b> If a failure is borderline or cannot be tested cleanly without false positives, we do not penalize the score.</li>
+        <li><b>Strictly grounded:</b> It must trace directly to the task description, an existing contract in the base repository, or a clear runtime or memory bug. Unspecified internal names and coding style are never tested.</li>
+        <li><b>Behavior over code text:</b> We test compiled and runtime behavior rather than string matching, so different valid implementations all pass.</li>
+        <li><b>No borderline kills:</b> If a case is debatable or cannot be checked without risking false positives, we keep the pass.</li>
       </ul>
 
       <h2>Representative cases</h2>
