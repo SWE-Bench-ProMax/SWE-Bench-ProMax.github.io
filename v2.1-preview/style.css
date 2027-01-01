@@ -1801,7 +1801,10 @@ a.killedChip:hover { background: #ffe4e6; border-color: #fda4af; color: #881337;
   text-align: left;
 }
 .blogPostBody th { color: #475569; font-weight: 650; background: #f8fafc; }
-.blogPostBody mark { background: #fef08a; color: #0f172a; padding: 1px 4px; border-radius: 3px; }
+.blogPostBody mark { background: rgba(254, 240, 138, 0.45); color: #0f172a; padding: 1px 4px; border-radius: 3px; }
+.blogPostBody .refList { padding-left: 20px; font-size: 13.5px; color: #475569; line-height: 1.65; }
+.blogPostBody .refList li { margin: 6px 0; }
+.blogPostBody sup a { text-decoration: none; font-size: 11px; padding: 0 1px; }
 .runContext details.traj > div { padding: 14px 16px 18px; }
 .trajToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
 .trajToolbar input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; font-size: 13px; min-width: 265px; flex: 1; max-width: 360px; }
