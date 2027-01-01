@@ -132,17 +132,12 @@ function scaleComparisonHtml() {
 
 function renderBlog(slug) {
   const active =
-    slug === "v2-0-1" || slug === "astra-prompt" || slug === "v2-1-audit"
+    slug === "v2-0-1" || slug === "v2-1-audit"
       ? slug
       : "v2-1-audit";
   if (active === "v2-1-audit" && typeof renderV21AuditBlogHtml === "function") {
     document.title = "V2.1 Audit · Blog · SWE-Bench-ProMax";
     main.innerHTML = renderV21AuditBlogHtml();
-    return;
-  }
-  if (active === "astra-prompt" && typeof renderAstraPromptBlogHtml === "function") {
-    document.title = "GPT-6.3 Astra Prompt Ablation · Blog · SWE-Bench-ProMax";
-    main.innerHTML = renderAstraPromptBlogHtml();
     return;
   }
   blogStepMode = "density";

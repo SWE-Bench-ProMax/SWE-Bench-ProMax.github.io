@@ -240,7 +240,7 @@ function route() {
       : "";
   const updatesStrip =
     overview && V2
-      ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>Tencent Hy4</b>, <b>28 manually reviewed behavioral audit suites</b>, and Go untracked <code>*_test.go</code> cleanup — toggle V2.1 vs. historical V2.0.1 below, or read the <a href="#v2/blog/v2-1-audit">V2.1 audit</a> &amp; <a href="#v2/blog/astra-prompt">GPT-6.3 Astra</a> posts &rarr;</span></div>`
+      ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>28 manually reviewed behavioral audit suites</b> on top of original PR tests — <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a></span></div>`
       : "";
   main.innerHTML =
     (overview
@@ -986,7 +986,7 @@ function renderAuditDropChart() {
       <div class="auditLegend">
         <span class="legItem"><span class="swSolid"></span><b>V2.1 Pass Rate</b></span>
         <span class="legItem"><span class="swDash"></span><b>Original PR Tests Only</b></span>
-        <span class="legItem" style="margin-left:auto;color:#64748b;">Bar end = Original PR tests (with Go test cleanup)</span>
+        <span class="legItem" style="margin-left:auto;color:#64748b;">Bar end = Original PR tests</span>
       </div>
       ${rowsHtml}
     </div>`;

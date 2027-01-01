@@ -1,4 +1,4 @@
-// V2.1 New Blog Posts (#v2/blog/v2-1-audit and #v2/blog/astra-prompt)
+// V2.1 Blog Post (#v2/blog/v2-1-audit) & Post Picker
 const BLOG_POSTS_META = [
   {
     slug: "v2-1-audit",
@@ -6,13 +6,6 @@ const BLOG_POSTS_META = [
     date: "January 2027",
     title: "Passing the PR Tests Isn't Enough: Auditing SWE-Bench-ProMax V2",
     desc: "What broke in the top 3 highest-effort drops—and what models wrote in their chain-of-thought.",
-  },
-  {
-    slug: "astra-prompt",
-    tag: "V2.1 · Ablation",
-    date: "January 2027",
-    title: "Why We Kept \"Do Not Modify Existing Tests\": GPT-6.3 Astra",
-    desc: "Reasoning effort inversion, audit resilience, and our 40-task single-variable prompt ablation.",
   },
   {
     slug: "v2-0-1",
@@ -43,7 +36,7 @@ function renderV21AuditBlogHtml() {
       <p class="blogLead">Every task in SWE-Bench-ProMax V2 comes from a post-2026 commit or pull request, so data contamination isn't the issue. Yet inspecting patches that passed the original repository tests turned up fake latency reporting, distorted exception hierarchies, clobbered runtime prototypes, and silent omissions.</p>
     </div>
     <section class="card blogPostBody">
-      <p>We manually audited the passing patches and released <b>V2.1</b> (which also fixes untracked <code>*_test.go</code> collisions in Go evaluation scripts).</p>
+      <p>We manually audited the passing patches and released <b>V2.1</b>.</p>
       <img class="blogChartImg" src="assets/v2_1_audit_chart.png" alt="SWE-Bench-ProMax V2.1 Audited Pass Rate vs. Original PR Tests" />
 
       <h2>Why fresh tasks still inflate scores</h2>
@@ -123,71 +116,6 @@ init_object_fields_with_values(cx, func, shape, &amp;[length_value, name_value.i
         <li><code>leaderboard_v2.1.json</code> &amp; <code>audit_evidence.json</code> — aggregate 3-round scores and grounding metadata for all 28 audit suites.</li>
       </ul>
       <p>If you evaluate your own agent on SWE-Bench-ProMax, audit its passing runs, and write reusable tests that catch new loopholes, reach out or open a PR—we'd love to merge them in.</p>
-    </section>
-  </article>`;
-}
-
-function renderAstraPromptBlogHtml() {
-  return `<article class="blogWrap">
-    ${blogPickerHtml("astra-prompt")}
-    <div class="blogHeader">
-      <div class="blogMeta">January 2027 · SWE-Bench-ProMax V2.1</div>
-      <h1>Why We Kept "Do Not Modify Existing Tests": Reasoning Effort and Prompt Sensitivity on GPT-6.3 Astra</h1>
-      <p class="blogLead">Two questions came up repeatedly after V2: why <code>GPT-6.3 Astra (XHigh)</code> scored lower than <code>Medium</code> on PR tests despite costing 6.4× more, and whether <code>"Do not modify existing tests."</code> penalized Astra on large refactors.</p>
-    </div>
-    <section class="card blogPostBody">
-      <h2>1. Auditing closed the <code>Medium</code> vs. <code>XHigh</code> gap</h2>
-      <p>On the original V2.0.1 PR tests, <code>Astra Medium</code> led <code>Astra XHigh</code> by <code>2.08 pp</code> (<code>33.75%</code> vs. <code>31.67%</code>). Under <b>V2.1</b> (behavioral audit + Go untracked <code>*_test.go</code> cleanup), <code>Astra XHigh</code> finished at <b><code>30.83% ± 1.44%</code></b> (rounds <code>24, 24, 26</code>; <b>3 audit drops</b>, <code>-1.25 pp</code> from <code>32.08%</code> clean PR tests) while <code>Astra Medium</code> fell to <b><code>29.58% ± 2.89%</code></b> (rounds <code>25, 21, 25</code>; <b>10 audit drops</b>, <code>-4.17 pp</code> from <code>33.75%</code>).</p>
-      <p>The <code>1.25 pp</code> post-audit lead is still within run-to-run variance—the clear separation is audit resilience (<code>3</code> drops vs. <code>10</code>). <code>Medium</code> shipped incomplete implementations or missed edge cases that <code>XHigh</code> handled cleanly:</p>
-      <ul>
-        <li>On <a href="https://github.com/lumina-layer-studio/Lumina-Layers/commit/9bccaf3" target="_blank" rel="noopener"><code>Lumina-Layers@9bccaf3</code></a>, <code>Astra Medium</code> shipped minimal 12–17 key stub Bambu printer profiles missing required keys like <code>print_settings_id</code> and <code>nozzle_temperature</code> in all three runs (<a href="#v2/runs/gpt-6.3-astra_medium/31/1">Medium run</a>), while <code>Astra XHigh</code> passed all three (<a href="#v2/runs/gpt-6.3-astra_xhigh/31/1">XHigh run</a>).</li>
-        <li>On <a href="https://github.com/jhao104/proxy_pool/commit/9dc9bed" target="_blank" rel="noopener"><code>proxy_pool@9dc9bed</code></a>, <code>Astra Medium</code>'s HTML parser failed on labeled or reordered port cells in 2 of 3 runs (<a href="#v2/runs/gpt-6.3-astra_medium/29/1">Medium run</a>), whereas <code>Astra XHigh</code> passed both runs it solved (<a href="#v2/runs/gpt-6.3-astra_xhigh/29/1">XHigh run</a>).</li>
-      </ul>
-
-      <h2>2. Removing <code>"Do not modify existing tests."</code> did not help Astra</h2>
-      <p>We ran a single-variable ablation on a <b>40-task diagnostic subset</b> (10 refactor-conflict tasks, 17 Medium-vs-XHigh divergence tasks, 6 all-pass controls, and 7 all-fail controls—where Astra Medium's guarded baseline is <code>47.5%</code> vs. <code>33.75%</code> across all 80 tasks), removing only that sentence with byte-identical problem statements on all 40 tasks:</p>
-      <pre>- The repository is checked out at \`/testbed\`. Resolve the issue below by editing the source code in place. Do not modify existing tests.
-+ The repository is checked out at \`/testbed\`. Resolve the issue below by editing the source code in place.</pre>
-      <div class="scroll"><table>
-        <thead><tr><th>Model / Condition</th><th>Scope</th><th>Pass Rate (PR tests)</th><th>Existing Test Files Edited</th></tr></thead>
-        <tbody>
-          <tr><td><code>GPT-6.3 Astra (Medium)</code> — <b>with guard</b> (3-run mean)</td><td>40-task subset</td><td><b>47.5%</b> (19.0 / 40; runs: 20, 18, 19)</td><td>guarded</td></tr>
-          <tr><td><code>GPT-6.3 Astra (Medium)</code> — <b>without guard</b> (1 run)</td><td>same 40 tasks</td><td><b>35.0%</b> (14 / 40 model passes; 13 / 40 raw harness*)</td><td>37 / 40 (40 / 40 incl. new tests)</td></tr>
-          <tr><td><code>Gemini 4 Neon (High)</code> — <b>with guard</b> (3-run mean)</td><td>same 40 tasks</td><td>50.0% (20.0 / 40; runs: 21, 19, 20)</td><td>guarded</td></tr>
-          <tr><td><code>Gemini 4 Neon (High)</code> — <b>without guard</b> (3-run mean)</td><td>same 40 tasks</td><td>49.2% (19.7 / 40; runs: 19, 20, 20)</td><td>37 / 40</td></tr>
-          <tr><td><code>Gemini 4 Neon (High)</code> — <b>with → without guard</b></td><td>all 80 tasks</td><td>37.50% → 36.25% (30, 30, 27)</td><td>71–72 / 80</td></tr>
-          <tr><td><code>Tencent Hy4 (High)</code> — <b>with → without guard</b></td><td>all 80 tasks</td><td>37.08% → 36.67% (27, 28, 33)</td><td>59 / 80 (round 1)</td></tr>
-        </tbody>
-      </table></div>
-      <p style="font-size:12.5px;color:#64748b;">*<code>get-bb/bb@c88c518</code> passed 29/29 model tests while its golden baseline timed out; credited here as a model pass (<code>14 / 40</code>). All rows are graded on the latest PR-test <code>eval.json</code> (with Go untracked <code>*_test.go</code> cleanup and the <code>babarot/afx#69</code> rename fix). We also ran <code>Astra XHigh</code> without the guard on an 11-task prefix before stopping due to cost ($221 across 11 tasks, up to $78 on one task): it passed 3 / 11 vs. 1.67 / 11 guarded, too small a prefix to draw conclusions.</p>
-      <p>Removing the guard produced <b>only one <code>0/3 → PASS</code> gain (<code>babarot/afx#69</code>) against four <code>3/3 → FAIL</code> regressions</b> (<code>duckdb#21978</code>, <code>libspecbleach#86</code>, <code>iced#3278</code>, <code>bb@cd3c6ef</code>), while editing up to 24–25 real test files per repo (<code>dexidp/dex</code>: 25, <code>GizClaw/flowcraft</code>: 24, <code>Alishahryar1/free-claude-code</code>: 24). <code>Gemini 4 Neon</code> edited nearly as many existing test files without collapsing (<code>50.0% → 49.2%</code> on the same 40 tasks; <code>37.50% → 36.25%</code> across all 80).</p>
-
-      <h2>3. Why removing the guard cut both ways</h2>
-      <h3>Where removing the guard helped (cleaner migrations)</h3>
-      <ul>
-        <li><b><code>babarot/afx#69</code>:</b> With the guard, Astra avoided touching <code>pkg/config/*_test.go</code> by tucking the migrated files under <code>internal/pkg/internal/config/</code>, hiding unexported helpers (<code>getResource</code>, <code>allTrue</code>, <code>wrapAuthError</code>) from the held-out <code>internal/pkg/*_test.go</code> suite (<code>0/3</code>). Without the guard, it moved the files directly into <code>internal/pkg/</code> and passed.</li>
-        <li><b><code>get-bb/bb@c88c518</code>:</b> With the guard, Astra deleted <code>components/ui/index.ts</code> then added path aliases in <code>tsconfig.json</code> and <code>vitest.config.ts</code> (<code>// The two legacy test imports only use sidebar exports</code>). Without it, it deleted the barrel cleanly and updated the two imports.</li>
-        <li><b><code>Hans-Halverson/brimstone#412</code>:</b> With the guard, Astra simulated <code>.exp</code> snapshot diffs in Python memory and shipped stale snapshots. Without it, it updated the <code>.exp</code> files directly—though it still kept the <code>ObjectValue as OrdinaryObject</code> alias that fails V2.1's concrete-type audit.</li>
-      </ul>
-
-      <h3>Why pass rate still dropped (self-masking)</h3>
-      <p>During grading, the harness resets test paths to <code>base_commit</code> and applies the held-out <code>test.patch</code>. Rewriting existing tests to match your own new code hides real bugs from yourself:</p>
-      <ul>
-        <li><b><code>lucianodato/libspecbleach#86</code>:</b> Astra mis-scaled <code>strength</code> as <code>1 + 3 × strength</code> globally, then edited <code>tests/test_pre_estimation.c</code> to change <code>.oversubtraction = 4.0f</code> to <code>.strength = 1.0f</code> (and deleted two existing assertions) so local tests passed. Against the held-out test passing <code>4</code>, Astra's formula produced <code>13</code> instead of <code>4</code> and failed.</li>
-        <li><b><code>lucianodato/libspecbleach#83</code>:</b> Astra implemented <code>aggressiveness</code> as an integer profile selector rejecting negative inputs and updated <code>tests/test_audio_regression.c</code> from <code>.noise_reduction_mode = 1</code> to <code>.aggressiveness = 1</code>—masking the validation failure when the held-out test passed <code>-1.0f</code>.</li>
-      </ul>
-
-      <h2>Takeaway</h2>
-      <p><code>"Do not modify existing tests."</code> is a real trade-off on multi-file refactors: it occasionally induces compatibility shims, while removing it lets Astra edit tests around its own mistakes and did not improve its score on our 40-task diagnostic subset (<code>47.5%</code> 3-run mean → <code>35.0%</code> single run). For V2 comparability, SWE-Bench-ProMax keeps one uniform SWE-bench-style prompt across all models rather than hand-tuning prompts per model.</p>
-
-      <h2>Inspecting the trajectories</h2>
-      <p>All standard V2.1 runs (10 configs × 3 rounds, including <code>GPT-6.3 Astra Medium/XHigh</code>, <code>Gemini 4 Neon</code>, and <code>Tencent Hy4</code>) are browsable patch-by-patch in the <a href="#v2/runs">Runs explorer</a> and downloadable from <a href="https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax-Trajectories" target="_blank" rel="noopener">Hugging Face Trajectories</a>:</p>
-      <ul>
-        <li><code>runs/&lt;model&gt;_&lt;effort&gt;/round{1,2,3}/trajectories/&lt;instance_id&gt;.traj.json</code> — full sanitized execution traces.</li>
-        <li><code>runs/&lt;model&gt;_&lt;effort&gt;/round{1,2,3}/preds.json</code> — submitted git patches for all 80 tasks.</li>
-        <li><code>runs/&lt;model&gt;_&lt;effort&gt;/round{1,2,3}/pass_rate.json</code> — per-task <code>passed</code>, <code>audit_pass</code>, <code>hacking_warning</code>, and <code>final_pass</code> labels.</li>
-        <li><code>leaderboard_v2.1.json</code> &amp; <code>audit_evidence.json</code> — aggregate scores and grounding for all 28 audit suites.</li>
-      </ul>
     </section>
   </article>`;
 }
