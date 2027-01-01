@@ -1015,8 +1015,7 @@ function renderAuditExplorer() {
     return hay.includes(auditQuery);
   });
 
-  const suiteCards = filteredSuites
-    .map((s) => {
+  const renderCard = (s) => {
       const checkSummary = s.checks.map((c) => c.title).join(" · ");
       const checksHtml = s.checks
         .map(
@@ -1038,7 +1037,10 @@ function renderAuditExplorer() {
               return `<span class="killedChip">${esc(id)}</span>`;
             })
             .join("")}</div>`
-        : `<div style="color:#047857;font-size:12.5px;margin-top:6px;">0 runs caught among current 10 models (retained as deterministic regression guard).</div>`;
+        : `<div style="color:#047857;font-size:12.5px;margin-top:6px;">Passed by all current models (kept as a coverage guard for future models).</div>`;
+      const rightBadge = s.audit_killed_runs === 0
+        ? `<span class="killBadge zero">Coverage guard</span>`
+        : `<span class="killBadge">${s.audit_killed_runs} / ${s.original_passing_runs} caught</span>`;
       return `<details class="suiteItem">
         <summary class="suiteSummary">
           <div class="suiteLeft">
@@ -1048,7 +1050,7 @@ function renderAuditExplorer() {
           </div>
           <div class="suiteRight">
             <span class="goldBadge">Golden PASS</span>
-            <span class="killBadge ${s.audit_killed_runs === 0 ? "zero" : ""}">${s.audit_killed_runs} / ${s.original_passing_runs} killed</span>
+            ${rightBadge}
           </div>
         </summary>
         <div class="suiteBody">
@@ -1057,15 +1059,26 @@ function renderAuditExplorer() {
           ${killsHtml}
         </div>
       </details>`;
-    })
-    .join("");
+    };
+
+  const caughtSuites = filteredSuites.filter((s) => s.audit_killed_runs > 0);
+  const guardSuites = filteredSuites.filter((s) => s.audit_killed_runs === 0);
+  const suiteCards = caughtSuites.map(renderCard).join("");
+  const guardSection = guardSuites.length
+    ? `<details id="guardSuitesBox" style="margin-top:16px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;">
+        <summary style="padding:11px 14px;cursor:pointer;font-size:13.5px;font-weight:600;color:#475569;list-style:none;display:flex;align-items:center;justify-content:space-between;">
+          <span>${guardSuites.length} additional coverage guards (passed by all current models)</span>${I.ChevronDown}
+        </summary>
+        <div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:8px;">${guardSuites.map(renderCard).join("")}</div>
+      </details>`
+    : "";
 
   host.innerHTML = `<div class="card auditDropCard">
       <div class="auditKpis">
         <div class="auditKpi"><div class="kVal">${AUDIT_DATA.audited_tasks} / ${AUDIT_DATA.total_tasks}</div><div class="kLbl">Tasks With Added Audit Suites</div></div>
         <div class="auditKpi"><div class="kVal">${AUDIT_DATA.total_checks}</div><div class="kLbl">Behavioral &amp; Compiler Checks</div></div>
         <div class="auditKpi"><div class="kVal">${AUDIT_DATA.audited_tasks}/${AUDIT_DATA.audited_tasks} PASS</div><div class="kLbl">Offline Golden Verification</div></div>
-        <div class="auditKpi"><div class="kVal">${AUDIT_DATA.total_kills}</div><div class="kLbl">PR-Test-Only Passes Caught</div></div>
+        <div class="auditKpi"><div class="kVal">${AUDIT_DATA.total_kills}</div><div class="kLbl">False Passes Caught</div></div>
       </div>
       <div class="auditControls">
         <div class="langPills">${langs
@@ -1076,7 +1089,7 @@ function renderAuditExplorer() {
           .join("")}</div>
         <input id="auditSearchInput" class="auditSearch" type="search" placeholder="Filter by task, check, or model…" value="${esc(auditQuery)}" oninput="setAuditQuery(this.value)" />
       </div>
-      <div id="suiteList">${suiteCards || '<p style="padding:12px 0;color:#64748b;">No matching audit suites.</p>'}</div>
+      <div id="suiteList">${suiteCards || (!guardSuites.length ? '<p style="padding:12px 0;color:#64748b;">No matching audit suites.</p>' : "")}${guardSection}</div>
     </div>`;
 }
 async function copyText(button, value) {
