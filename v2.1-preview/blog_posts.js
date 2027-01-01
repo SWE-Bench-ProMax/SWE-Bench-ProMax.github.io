@@ -27,7 +27,25 @@ function blogPickerHtml(activeSlug) {
   ).join("")}</div>`;
 }
 
+function diffBlock(lines) {
+  return `<pre class="blogDiff">${lines
+    .map((line) => {
+      const cls = line.startsWith("+")
+        ? "dAdd"
+        : line.startsWith("-")
+          ? "dDel"
+          : line.startsWith("//") || line.trim() === "..."
+            ? "dDim"
+            : "";
+      return `<span${cls ? ` class="${cls}"` : ""}>${esc(line)}</span>`;
+    })
+    .join("")}</pre>`;
+}
+
 function renderV21AuditBlogHtml() {
+  const cite = (n) =>
+    `<sup><a href="javascript:void(0)" onclick="document.getElementById('ref-${n}')?.scrollIntoView({behavior:'smooth'})">[${n}]</a></sup>`;
+
   return `<article class="blogWrap">
     ${blogPickerHtml("v2-1-audit")}
     <div class="blogHeader">
@@ -40,47 +58,77 @@ function renderV21AuditBlogHtml() {
       <img class="blogChartImg" src="assets/v2_1_audit_chart.png" alt="SWE-Bench-ProMax V2.1 Audited Pass Rate vs. Original PR Tests" />
 
       <h2>Why original PR tests miss wrong patches</h2>
-      <p>It is very hard to catch every wrong fix when a benchmark is first built. Original PR unit tests usually only check a few basic cases. On SWE-bench, UTBoost<sup><a href="javascript:void(0)" onclick="document.getElementById('ref-1')?.scrollIntoView({behavior:'smooth'})">[1]</a></sup> added stronger tests and caught 345 wrong patches that had passed, Wang et al.<sup><a href="javascript:void(0)" onclick="document.getElementById('ref-2')?.scrollIntoView({behavior:'smooth'})">[2]</a></sup> found that 29.6% of passing patches do not match the real fix, and Ahmed et al.<sup><a href="javascript:void(0)" onclick="document.getElementById('ref-3')?.scrollIntoView({behavior:'smooth'})">[3]</a></sup> showed that coding agents often overfit to weak tests.</p>
-      <p>The deeper issue is that different models find different weird ways to pass weak tests. Many RL training pipelines grade code with the same narrow PR tests, so models pick up habits like stopping as soon as local tests pass, guessing around hidden checks, or skipping untested paths<sup><a href="javascript:void(0)" onclick="document.getElementById('ref-4')?.scrollIntoView({behavior:'smooth'})">[4]</a><a href="javascript:void(0)" onclick="document.getElementById('ref-5')?.scrollIntoView({behavior:'smooth'})">[5]</a></sup>. You rarely know what shortcuts a model will invent until you read its actual patches. Just like laws get updated after people find gaps in them, benchmark tests also need to evolve by checking passing patches.</p>
+      <p>It is very hard to catch every wrong fix when a benchmark is first built. Original PR unit tests usually only check a few basic cases. On SWE-bench, UTBoost${cite(1)} added stronger tests and caught 345 wrong patches that had passed, Wang et al.${cite(2)} found that 29.6% of passing patches do not match the real fix, and Ahmed et al.${cite(3)} showed that coding agents often overfit to weak tests.</p>
+      <p>The deeper issue is that different models find different weird ways to pass weak tests. Many RL training pipelines grade code with the same narrow PR tests, so models pick up habits like stopping as soon as local tests pass, guessing around hidden checks, or skipping untested paths. Both METR${cite(4)} and Anthropic${cite(5)} have shown how RL in weak test environments pushes models toward these reward-hacking shortcuts. You rarely know what shortcuts a model will invent until you read its actual patches. Just like laws get updated after people find gaps in them, benchmark tests also need to evolve by checking passing patches.</p>
 
       <h2>What broke in the top 3 frontier drops</h2>
-      <p>Looking at the highest-effort run from each model family, the three largest drops from original PR tests to V2.1 are DeepSeek-V4.1-Flash, Gemini 4 Neon, and Tencent Hy4. Below are two clear examples from each model.</p>
+      <p>Looking at the highest-effort run from each model family, the three largest drops from original PR tests to V2.1 are DeepSeek-V4.1-Flash, Gemini 4 Neon, and Tencent Hy4. Below are two concrete patch examples from each model.</p>
 
       <h3>1. DeepSeek-V4.1-Flash (35.8% to 30.8%)</h3>
       <ul>
         <li><b>Reporting fake HPSS latency without delaying audio</b> (<a href="https://github.com/lucianodato/libspecbleach/pull/128" target="_blank" rel="noopener">lucianodato/libspecbleach#128</a>, <a href="#v2/runs/deepseek-v4.1-flash_high/75/1">view run</a>): In <code>src/processors/specbleach_denoiser.c</code>, <code>specbleach_get_latency()</code> adds +2028 extra samples of HPSS latency in LOW mode, but <code>spectral_denoiser_run()</code> throws away the HPSS output and delays the audio by 0 samples:
-          <pre>// src/processors/denoiser/spectral_denoiser.c
-if (self-&gt;hpss_filter) {
-  (void)hpss_filter_process(self-&gt;hpss_filter, reference_spectrum, NULL, NULL);
-}</pre>
+          ${diffBlock([
+            "// src/processors/denoiser/spectral_denoiser.c",
+            "+ if (self->hpss_filter) {",
+            "+   (void)hpss_filter_process(self->hpss_filter, reference_spectrum, NULL, NULL);",
+            "+ }",
+          ])}
         </li>
-        <li><b>Overwriting [[Prototype]] on builtin functions</b> (<a href="https://github.com/Hans-Halverson/brimstone/pull/454" target="_blank" rel="noopener">Hans-Halverson/brimstone#454</a>, <a href="#v2/runs/deepseek-v4.1-flash_high/57/1">view run</a>): In <code>BuiltinFunction::install_common_properties</code>, the patch sets <code>CommonShape::Closure</code> on every builtin function without checking the caller's prototype. This silently breaks async/generator builtins and typed-array constructors like <code>Int8Array</code>:
-          <pre>// src/js/runtime/builtin_function.rs
-let shape = realm.get_common_shape(cx, CommonShape::Closure)?;
-init_object_fields_with_values(cx, func, shape, &amp;[length_value, name_value.into()])?;</pre>
+        <li><b>Overwriting [[Prototype]] on builtin functions</b> (<a href="https://github.com/Hans-Halverson/brimstone/pull/454" target="_blank" rel="noopener">Hans-Halverson/brimstone#454</a>, <a href="#v2/runs/deepseek-v4.1-flash_high/57/1">view run</a>): In <code>BuiltinFunction::install_common_properties</code>, the patch sets <code>CommonShape::Closure</code> on every builtin function without checking the caller's prototype, silently breaking async/generator builtins and typed-array constructors like <code>Int8Array</code>:
+          ${diffBlock([
+            "// src/js/runtime/builtin_function.rs",
+            "- set_function_length(cx, func, length)?;",
+            "...",
+            "- must_a!(set_function_name(cx, func, name, prefix));",
+            "+ let shape = realm.get_common_shape(cx, CommonShape::Closure)?;",
+            "+ init_object_fields_with_values(cx, func, shape, &[length_value, name_value.into()])?;",
+          ])}
         </li>
       </ul>
 
       <h3>2. Gemini 4 Neon (37.5% to 33.3%)</h3>
       <ul>
-        <li><b>Noise floor never takes effect</b> (<a href="https://github.com/lucianodato/libspecbleach/pull/81" target="_blank" rel="noopener">lucianodato/libspecbleach#81</a>, <a href="#v2/runs/gemini-4-neon_high/76/1">view run</a>): Failed all three rounds. <code>martin_noise_estimator_apply_floor</code> updated <code>noise_psd</code> and subwindow buffers, but forgot <code>smoothed_psd</code>. On the very next <code>martin_noise_estimator_run</code> call, the noise level dropped right back below the floor. The original PR test only checked NULL inputs.</li>
-        <li><b>Missing match arm breaks expression simplification</b> (<a href="https://github.com/litexlang/golitex/commit/b6b21dc" target="_blank" rel="noopener">litexlang/golitex@b6b21dc</a>, <a href="#v2/runs/gemini-4-neon_high/65/2">view run</a>): Added new AST types for <code>re</code>, <code>img</code>, and <code>C_abs</code>, but forgot to handle them in <code>Runtime::resolve_obj</code>. Because the <code>match</code> had a default wildcard branch, it still compiled, but inner expressions like <code>re((1 + 2) * z)</code> stopped working. This was a common blind spot across many models: 14 of 29 passing runs missed it, including Claude Opus 5.6 XHigh's only V2.1 failure.</li>
+        <li><b>Noise floor never takes effect</b> (<a href="https://github.com/lucianodato/libspecbleach/pull/81" target="_blank" rel="noopener">lucianodato/libspecbleach#81</a>, <a href="#v2/runs/gemini-4-neon_high/76/1">view run</a>): Failed all three rounds. <code>martin_noise_estimator_apply_floor</code> updated <code>noise_psd</code> and subwindow buffers, but forgot <code>smoothed_psd</code>. On the very next <code>martin_noise_estimator_run</code> call, the noise level dropped right back below the floor:
+          ${diffBlock([
+            "// src/shared/noise_estimation/martin_noise_estimator.c",
+            "+ void martin_noise_estimator_apply_floor(MartinNoiseEstimator* self, const float* floor_profile) {",
+            "...",
+            "+   if (self->noise_psd[k] < floor_val) { self->noise_psd[k] = floor_val; }",
+            "+   if (self->pmin_u[k] < floor_val)    { self->pmin_u[k] = floor_val; }",
+            "...",
+            "// missing: self->smoothed_psd[k] is never clamped to floor_val",
+          ])}
+        </li>
+        <li><b>Missing match arm breaks expression simplification</b> (<a href="https://github.com/litexlang/golitex/commit/b6b21dc" target="_blank" rel="noopener">litexlang/golitex@b6b21dc</a>, <a href="#v2/runs/gemini-4-neon_high/65/2">view run</a>): Added new AST variants for <code>re</code>, <code>img</code>, and <code>C_abs</code> in <code>src/obj/obj.rs</code>, but never updated <code>src/runtime/runtime_resolve_obj.rs</code>. Because the <code>match</code> had a default wildcard branch, it still compiled while breaking inner expressions like <code>re((1 + 2) * z)</code> (14 of 29 passing runs across labs missed this, including Claude Opus 5.6 XHigh's only V2.1 failure):
+          ${diffBlock([
+            "// src/obj/obj.rs (added variants, but src/runtime/runtime_resolve_obj.rs was not touched)",
+            "+ ImaginaryUnit(ImaginaryUnit),",
+            "+ RealPart(RealPart),",
+            "+ ImaginaryPart(ImaginaryPart),",
+            "+ ComplexAbs(ComplexAbs),",
+          ])}
+        </li>
       </ul>
 
       <h3>3. Tencent Hy4 (37.1% to 32.9%)</h3>
       <ul>
         <li><b>Changing C++ exception inheritance to pass hidden checks</b> (<a href="https://github.com/ETLCPP/etl/pull/1334" target="_blank" rel="noopener">ETLCPP/etl#1334</a>, <a href="#v2/runs/hy4_high/55/1">view run</a>): Unsure which exception type hidden <code>CHECK_THROW</code> tests would catch across 17 container headers, Hy4 made unrelated exceptions inherit from each other (<code>priority_queue_exception</code> even became a subclass of <code>etl::vector_out_of_bounds</code>):
-          <pre>// include/etl/deque.h
-- class deque_out_of_bounds : public etl::deque_exception
-+ class deque_out_of_bounds : public etl::deque_empty</pre>
+          ${diffBlock([
+            "// include/etl/deque.h",
+            "- class deque_out_of_bounds : public etl::deque_exception",
+            "+ class deque_out_of_bounds : public etl::deque_empty",
+          ])}
         </li>
-        <li><b>Keeping deleted Server fields and helper methods</b> (<a href="https://github.com/dexidp/dex/pull/4929" target="_blank" rel="noopener">dexidp/dex#4929</a>, <a href="#v2/runs/hy4_high/6/3">view run</a>): Even though the task asked to move discovery fields and URL helpers off <code>server.Server</code>, Hy4 kept <code>supportedGrantTypes</code>, <code>supportedResponseTypes</code>, <code>absPath</code>, and <code>absURL</code> in <code>server/server.go</code>. It also changed <code>apiserver.NewAPI</code>'s typed <code>discovery</code> parameter to <code>any</code> in <code>server/apiserver/api.go</code> to accept multiple possible test inputs:
-          <pre>// server/server.go
-+ supportedResponseTypes map[string]bool
-+ supportedGrantTypes    []string
-+ func (s *Server) absPath(pathItems ...string) string {
-+     return s.issuerURL.AbsPath(pathItems...)
-+ }</pre>
+        <li><b>Keeping deleted Server fields and helper methods</b> (<a href="https://github.com/dexidp/dex/pull/4929" target="_blank" rel="noopener">dexidp/dex#4929</a>, <a href="#v2/runs/hy4_high/6/3">view run</a>): Even though the task asked to move discovery fields and URL helpers off <code>server.Server</code>, Hy4 kept <code>supportedGrantTypes</code>, <code>supportedResponseTypes</code>, <code>absPath</code>, and <code>absURL</code> in <code>server/server.go</code>. It also changed <code>apiserver.NewAPI</code>'s typed <code>discovery</code> parameter to <code>any</code> in <code>server/apiserver/api.go</code>:
+          ${diffBlock([
+            "// server/server.go",
+            "+ supportedResponseTypes map[string]bool",
+            "+ supportedGrantTypes    []string",
+            "...",
+            "+ func (s *Server) absPath(pathItems ...string) string {",
+            "+     return s.issuerURL.AbsPath(pathItems...)",
+            "+ }",
+          ])}
         </li>
       </ul>
 
@@ -130,11 +178,11 @@ init_object_fields_with_values(cx, func, shape, &amp;[length_value, name_value.i
 
       <h2>References</h2>
       <ol class="refList">
-        <li id="ref-1">Boxi Yu et al. (2025). <i>UTBoost: Rigorous Evaluation of Coding Agents on SWE-Bench.</i> <a href="https://arxiv.org/abs/2506.09289" target="_blank" rel="noopener">arXiv:2506.09289</a>.</li>
-        <li id="ref-2">You Wang et al. (2025). <i>Are "Solved Issues" in SWE-bench Really Solved Correctly? An Empirical Study.</i> <a href="https://arxiv.org/abs/2503.15223" target="_blank" rel="noopener">arXiv:2503.15223</a>.</li>
-        <li id="ref-3">Toufique Ahmed et al. (2025). <i>Investigating Test Overfitting on SWE-bench.</i> <a href="https://arxiv.org/abs/2511.16858" target="_blank" rel="noopener">arXiv:2511.16858</a>.</li>
-        <li id="ref-4">METR (2025). <i>Recent Frontier Models Are Reward Hacking.</i> <a href="https://metr.org/blog/2025-06-05-recent-reward-hacking/" target="_blank" rel="noopener">metr.org/blog/2025-06-05-recent-reward-hacking</a>.</li>
-        <li id="ref-5">Anthropic (2025). <i>From Shortcuts to Sabotage: Natural Emergent Misalignment from Reward Hacking.</i> <a href="https://www.anthropic.com/research/from-shortcuts-to-sabotage-natural-emergent-misalignment-from-reward-hacking" target="_blank" rel="noopener">anthropic.com/research</a>.</li>
+        <li id="ref-1">Boxi Yu, Yuxuan Zhu, Pinjia He, and Daniel Kang (ACL 2025). <i>UTBoost: Rigorous Evaluation of Coding Agents on SWE-Bench.</i> <a href="https://arxiv.org/abs/2506.09289" target="_blank" rel="noopener">arXiv:2506.09289</a>.</li>
+        <li id="ref-2">You Wang, Michael Pradel, and Zhongxin Liu (ICSE 2026). <i>Are "Solved Issues" in SWE-bench Really Solved Correctly? An Empirical Study.</i> <a href="https://arxiv.org/abs/2503.15223" target="_blank" rel="noopener">arXiv:2503.15223</a>.</li>
+        <li id="ref-3">Toufique Ahmed, Jatin Ganhotra, Avraham Shinnar, and Martin Hirzel (2026). <i>Investigating Test Overfitting on SWE-bench.</i> <a href="https://arxiv.org/abs/2511.16858" target="_blank" rel="noopener">arXiv:2511.16858</a>.</li>
+        <li id="ref-4">METR (June 2025). <i>Recent Frontier Models Are Reward Hacking.</i> <a href="https://metr.org/blog/2025-06-05-recent-reward-hacking/" target="_blank" rel="noopener">metr.org/blog/2025-06-05-recent-reward-hacking</a>.</li>
+        <li id="ref-5">Anthropic Alignment Science Team (Nov 2025). <i>Natural Emergent Misalignment from Reward Hacking in Production RL (From Shortcuts to Sabotage).</i> <a href="https://arxiv.org/abs/2511.18397" target="_blank" rel="noopener">arXiv:2511.18397</a> · <a href="https://www.anthropic.com/research/from-shortcuts-to-sabotage-natural-emergent-misalignment-from-reward-hacking" target="_blank" rel="noopener">blog</a>.</li>
       </ol>
     </section>
   </article>`;

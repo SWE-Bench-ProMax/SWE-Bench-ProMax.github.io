@@ -1802,6 +1802,11 @@ a.killedChip:hover { background: #ffe4e6; border-color: #fda4af; color: #881337;
 }
 .blogPostBody th { color: #475569; font-weight: 650; background: #f8fafc; }
 .blogPostBody mark { background: rgba(254, 240, 138, 0.45); color: #0f172a; padding: 1px 4px; border-radius: 3px; }
+.blogPostBody pre.blogDiff { padding: 10px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; }
+.blogPostBody pre.blogDiff span { display: block; padding: 0 14px; }
+.blogPostBody pre.blogDiff .dAdd { background: #ecfdf5; color: #065f46; }
+.blogPostBody pre.blogDiff .dDel { background: #fef2f2; color: #991b1b; }
+.blogPostBody pre.blogDiff .dDim { color: #64748b; }
 .blogPostBody .refList { padding-left: 20px; font-size: 13.5px; color: #475569; line-height: 1.65; }
 .blogPostBody .refList li { margin: 6px 0; }
 .blogPostBody sup a { text-decoration: none; font-size: 11px; padding: 0 1px; }
