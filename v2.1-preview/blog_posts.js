@@ -67,7 +67,7 @@ function renderV21AuditBlogHtml() {
       <ul>
         <li><b>Strictly grounded:</b> It must trace directly to the task description, an existing contract in the base repository, or a clear runtime or memory bug. Unspecified internal names and coding style are never tested.</li>
         <li><b>Behavior over code text:</b> We test compiled and runtime behavior rather than string matching, so different valid implementations all pass.</li>
-        <li><b>No borderline kills:</b> If a case is debatable or cannot be checked without risking false positives, we keep the pass.</li>
+        <li><b>Human-verified:</b> Every added test is manually reviewed to keep only clear, unambiguous failures.</li>
       </ul>
 
       <h2>Representative cases</h2>
