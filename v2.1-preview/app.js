@@ -714,7 +714,7 @@ function explore() {
     return;
   }
   $("#content").innerHTML =
-    `<div id="configSummary"></div><p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `Expand a task to compare rounds and inspect model patches.`}</p>
+    `<div id="configSummary"></div><p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `Expand a task to compare rounds, inspect trajectories, and view model patches.`}</p>
  <div class="filters">${!V2 || page === "runs" ? `<label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>` : ""}
  ${filter("languageFilter", "All languages", unique(list.map((t) => t.lang)).sort())}
  ${page === "runs" ? filter("model", "All models", runNames, model) + filter("effort", "All efforts", efforts, effort) + filter("round", "All rounds", ["Round 1", "Round 2", "Round 3"]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}
@@ -855,6 +855,12 @@ function runPage(i, k, n) {
   const run = t.runs.find(r => r[0] === k && r[1] === n);
   const name = runModel(k) + " · " + level(k) + " · Round " + n;
   const from = history.state?.from;
+  const slug = configs[k].slug;
+  const auditSuite = typeof AUDIT_DATA !== "undefined" ? AUDIT_DATA.suites.find(s => s.instance_id === t.id) : null;
+  const wasAuditKilled = !!(auditSuite && auditSuite.killed_run_ids.includes(`${slug}(round${n})`));
+  const auditBanner = wasAuditKilled
+    ? `<div class="auditCatchBox"><div class="auditCatchHead"><span class="auditCatchBadge">Caught by V2.1 audit</span><span>Passed original repository PR tests, failed added V2.1 behavioral check${auditSuite.checks.length > 1 ? "s" : ""}.</span><a href="#v2/audit">View audit evidence &rarr;</a></div><ul>${auditSuite.checks.map(c => `<li>${esc(c.title)}</li>`).join("")}</ul></div>`
+    : "";
   document.title = t.id + " · " + name + " · ProMax";
   main.innerHTML = `<div class="runPage">
     <div class="sectionHead"><a href="${from === 'tasks' ? '#v2/tasks' : runsLink(k)}" id="returnList">← ${from === 'tasks' ? 'Task explorer' : 'Runs'}</a>
@@ -862,6 +868,7 @@ function runPage(i, k, n) {
     <h1>${esc(t.repo)} <span>${badge(run[2])}</span></h1>
     <small>${esc(t.id)} · ${t.lang}</small>
     <div class="runMeta"><b>${runModel(k)} <span class="effort">${level(k)}</span></b><span>Round ${n}</span><span>${run[4]} steps${run[3] === null ? "" : " · " + run[3] + "s"}</span></div>
+    ${auditBanner}
     <div class="runContext">
       <details><summary>Task description</summary><div class="description">${esc(t.text)}</div>
       <p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} · ${link(hf + "/viewer/v2/test?row=" + i, "Dataset row")}</p></details>
@@ -1020,9 +1027,18 @@ function renderAuditExplorer() {
           </div>`,
         )
         .join("");
+      const taskIdx = tasks.v2.findIndex((t) => t.id === s.instance_id);
       const killsHtml = s.killed_run_ids.length
-        ? `<div class="killedList">${s.killed_run_ids.map((id) => `<span class="killedChip">${esc(id)}</span>`).join("")}</div>`
-        : `<div style="color:#047857;font-size:12.5px;margin-top:6px;">0 runs killed among current 10 models (retained as deterministic regression guard).</div>`;
+        ? `<div class="killedList">${s.killed_run_ids
+            .map((id) => {
+              const m = id.match(/^(.+)\(round([123])\)$/);
+              if (m && taskIdx >= 0) {
+                return `<a class="killedChip" href="#v2/runs/${encodeURIComponent(m[1])}/${taskIdx}/${m[2]}" title="Inspect trajectory and patch">${esc(id)} &rarr;</a>`;
+              }
+              return `<span class="killedChip">${esc(id)}</span>`;
+            })
+            .join("")}</div>`
+        : `<div style="color:#047857;font-size:12.5px;margin-top:6px;">0 runs caught among current 10 models (retained as deterministic regression guard).</div>`;
       return `<details class="suiteItem">
         <summary class="suiteSummary">
           <div class="suiteLeft">
@@ -1240,7 +1256,8 @@ async function loadTrajectory(section, i, k, n) {
       panel.textContent = "No execution steps recorded.";
       return;
     }
-    const renderList = (query, expandAll) => {
+    const hasReasoning = steps.some((s) => s.reasoning);
+    const renderList = (query, expandAll, openReasoning) => {
       const qLower = query.trim().toLowerCase();
       const matched = qLower
         ? steps.filter((s) =>
@@ -1258,7 +1275,7 @@ async function loadTrajectory(section, i, k, n) {
               ? ""
               : `<span class="trajRc ${lastRc === 0 ? "ok" : "err"}">rc=${lastRc}</span>`;
           const reasonHtml = s.reasoning
-            ? `<details class="trajReason"><summary>Reasoning (${s.reasoning.length.toLocaleString()} chars)</summary><pre>${esc(s.reasoning)}</pre></details>`
+            ? `<details class="trajReason" ${openReasoning ? "open" : ""}><summary>Reasoning (${s.reasoning.length.toLocaleString()} chars)</summary><pre>${esc(s.reasoning)}</pre></details>`
             : "";
           const msgHtml = s.msg ? `<div class="trajMsg">${esc(s.msg)}</div>` : "";
           const cmdHtml = s.cmds.map((c) => `<pre class="trajCmd">$ ${esc(c)}</pre>`).join("");
@@ -1269,7 +1286,7 @@ async function loadTrajectory(section, i, k, n) {
               return `<details class="trajOut" ${lines <= 12 ? "open" : ""}><summary>${label}</summary><pre>${esc(o.text || "(empty)")}</pre></details>`;
             })
             .join("");
-          return `<details class="trajStep" ${expandAll || s.step <= 2 ? "open" : ""}>
+          return `<details class="trajStep" ${expandAll || openReasoning || s.step <= 2 ? "open" : ""}>
             <summary><span class="trajNum">Step ${s.step}</span><span class="trajPreview">${esc(firstCmd)}</span>${rcBadge}</summary>
             <div class="trajBody">${reasonHtml}${msgHtml}${cmdHtml}${outHtml}</div>
           </details>`;
@@ -1278,20 +1295,40 @@ async function loadTrajectory(section, i, k, n) {
       return html || '<p style="color:#64748b;font-size:13px;">No matching steps.</p>';
     };
     let expanded = false;
+    let showReasoning = false;
     panel.innerHTML = `<div class="trajToolbar">
       <span><b>${steps.length} steps</b> (${doc.messages.length} messages)</span>
-      <input type="search" placeholder="Filter steps, commands, or output..." aria-label="Filter trajectory steps" />
+      <input type="search" placeholder="Filter commands, reasoning, or output..." aria-label="Filter trajectory steps" />
       <button type="button" data-act="toggle">Expand all</button>
+      ${hasReasoning ? '<button type="button" data-act="reasoning">Show reasoning</button>' : ""}
+      <button type="button" data-act="end">Last step &darr;</button>
       ${link(archiveUrl, "Download ZIP")}
-    </div><div class="trajList">${renderList("", false)}</div>`;
+    </div><div class="trajList">${renderList("", false, false)}</div>`;
     const inp = panel.querySelector("input");
     const btn = panel.querySelector('button[data-act="toggle"]');
+    const rBtn = panel.querySelector('button[data-act="reasoning"]');
+    const endBtn = panel.querySelector('button[data-act="end"]');
     const listEl = panel.querySelector(".trajList");
-    inp.oninput = () => { listEl.innerHTML = renderList(inp.value, expanded); };
+    inp.oninput = () => { listEl.innerHTML = renderList(inp.value, expanded, showReasoning); };
     btn.onclick = () => {
       expanded = !expanded;
       btn.textContent = expanded ? "Collapse all" : "Expand all";
-      listEl.innerHTML = renderList(inp.value, expanded);
+      listEl.innerHTML = renderList(inp.value, expanded, showReasoning);
+    };
+    if (rBtn) {
+      rBtn.onclick = () => {
+        showReasoning = !showReasoning;
+        rBtn.classList.toggle("on", showReasoning);
+        rBtn.textContent = showReasoning ? "Hide reasoning" : "Show reasoning";
+        listEl.innerHTML = renderList(inp.value, expanded, showReasoning);
+      };
+    }
+    endBtn.onclick = () => {
+      const last = listEl.querySelector(".trajStep:last-child");
+      if (last) {
+        last.open = true;
+        last.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
     };
   } catch (err) {
     const isHy4 = slug === "hy4_high";
