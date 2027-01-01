@@ -58,8 +58,8 @@ function setEvalMode(mode) {
     noteEl.innerHTML =
       I.Info +
       (evalMode === "audited"
-        ? "V2.1 (original PR tests + 28 manually reviewed behavioral audit suites) · Mean of 3 rounds · Tencent Hy4 shown in rankings & breakdown below (public API pricing unavailable)"
-        : "V2.0.1 (original repository PR tests only) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing · Tencent Hy4 shown in rankings below");
+        ? "V2.1 (original PR tests + 28 manually reviewed audit suites) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing"
+        : "V2.0.1 (original repository PR tests only) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing");
   }
   compare();
 }
@@ -178,10 +178,10 @@ function route() {
   }
   let [a, b, config, task, trial] = location.hash.slice(1).split("/");
   v = a === "v1" ? a : "v2";
-  page = Object.hasOwn(tabs, b) ? b : "overview";
-  if (page === "blog" && v === "v1") {
+  page = b === "audit" ? "audit" : (Object.hasOwn(tabs, b) ? b : "overview");
+  if ((page === "blog" || page === "audit") && v === "v1") {
     v = "v2";
-    history.replaceState(history.state, "", "#v2/blog");
+    history.replaceState(history.state, "", "#v2/" + page);
   }
   V2 = v === "v2";
   if (!V2 && sort === 5) { sort = 3; rankDir = -1; }
@@ -240,21 +240,25 @@ function route() {
       : "";
   const updatesStrip =
     overview && V2
-      ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>28 manually reviewed behavioral audit suites</b> on top of original PR tests — <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a></span></div>`
+      ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>28 manually reviewed behavioral audit suites</b> on top of original PR tests — <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a> · <a href="#v2/audit">Browse audit suites &rarr;</a></span></div>`
       : "";
+  const pageHeading = overview ? "Leaderboard" : (page === "audit" ? "V2.1 Audit Suites & Evidence" : tabs[page]);
   main.innerHTML =
     (overview
       ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on extreme-scale code refactoring across seven languages.</p>${stats}<div class="downloads">${logo("huggingface-color")}${link(trajectoryDataset, "Download all V2 trajectories on Hugging Face")}<span class="heroSep">·</span><a href="#v2/blog">Read the blog &rarr;</a></div>${updatesStrip}</div></section>`
       : "") +
-    `<section class="heading"><h2>${overview ? "Leaderboard" : tabs[page]}</h2><div class="tools">${evalSwitchHtml}${page === "about" || page === "blog" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
+    `<section class="heading"><h2>${pageHeading}</h2><div class="tools">${evalSwitchHtml}${page === "about" || page === "blog" || page === "audit" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note" id="plotNote">${I.Info}${V2 ? (evalMode === "audited" ? "V2.1 (original PR tests + 28 manually reviewed behavioral audit suites) · Mean of 3 rounds · Tencent Hy4 shown in rankings & breakdown below (public API pricing unavailable)" : "V2.0.1 (original repository PR tests only) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing · Tencent Hy4 shown in rankings below") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${V2 && typeof AUDIT_DATA !== "undefined" ? `<section class="auditSection" id="auditDropSection"></section><section class="auditSection" id="auditExplorerSection"></section>` : ""}${V2 && typeof scaleComparisonHtml === "function" ? `<details id="scaleCompare"><summary class="citeSummary"><span>How large are V2 tasks? (avg 38.9 files · 2,536 changed lines)</span>${I.ChevronDown}</summary><div class="citeBody">${scaleComparisonHtml()}</div></details>` : ""}${citation(true)}`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note" id="plotNote">${I.Info}${V2 ? (evalMode === "audited" ? "V2.1 (original PR tests + 28 manually reviewed audit suites) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V2.0.1 (original repository PR tests only) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${V2 && typeof AUDIT_DATA !== "undefined" ? `<details id="auditCompare"><summary class="citeSummary"><span>Compare V2.1 with original PR tests (28 added audit suites)</span>${I.ChevronDown}</summary><div class="citeBody"><div id="auditDropSection"></div><p style="margin:14px 0 2px;font-size:13.5px;"><a href="#v2/audit">Inspect all 28 audit suites &amp; evidence &rarr;</a></p></div></details>` : ""}${V2 && typeof scaleComparisonHtml === "function" ? `<details id="scaleCompare"><summary class="citeSummary"><span>How large are V2 tasks? (avg 38.9 files · 2,536 changed lines)</span>${I.ChevronDown}</summary><div class="citeBody">${scaleComparisonHtml()}</div></details>` : ""}${citation(true)}`;
     compare();
     if (V2 && typeof AUDIT_DATA !== "undefined") {
       renderAuditDropChart();
-      renderAuditExplorer();
     }
+  } else if (page === "audit") {
+    document.title = "V2.1 Audit Suites · SWE-Bench-ProMax";
+    $("#content").innerHTML = `<p style="margin:0 0 14px;font-size:13.5px;"><a href="#v2">&larr; Back to Leaderboard</a> · <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a></p><div id="auditExplorerSection"></div>`;
+    renderAuditExplorer();
   } else if (page === "about") about();
   else if (page === "blog") renderBlog(config);
   else {
@@ -319,13 +323,11 @@ function compare() {
   ranking();
 }
 function ranking() {
-  const showAuditCols = V2 && typeof AUDIT_DATA !== "undefined";
   const head = [
     "Model",
     V2 ? "Effort" : "Agent",
     "Cost / task",
-    V2 ? (evalMode === "audited" ? "V2.1 pass rate ± SD" : "V2.0.1 pass rate ± SD") : "Pass rate",
-    ...(showAuditCols ? [evalMode === "audited" ? "PR-test gap" : "V2.1 pass rate"] : []),
+    V2 ? "Pass rate ± SD" : "Pass rate",
     ...(V2 ? ["Avg. steps"] : []),
     "Explore",
   ];
@@ -333,11 +335,11 @@ function ranking() {
     name === "Model" ? 0
     : name === "Effort" || name === "Agent" ? 1
     : name === "Cost / task" ? 2
-    : name.includes("pass rate ±") || name === "Pass rate" ? 3
+    : name.startsWith("Pass rate") ? 3
     : name === "Avg. steps" ? 5
     : -1;
   $("#ranking").innerHTML =
-    `<div class="sub"><h3>Model rankings ${V2 ? `<span class="tag" style="margin-left:6px;font-size:12px;font-weight:650;padding:2px 7px;border-radius:5px;background:${evalMode === "audited" ? "#eff6ff" : "#f1f5f9"};color:${evalMode === "audited" ? "#1d4ed8" : "#475569"}">${evalMode === "audited" ? "V2.1" : "V2.0.1 (PR tests only)"}</span>` : ""}</h3><small>${V2 ? "80 tasks · 3-round mean · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name) => { const i = colIdx(name); return i < 0 ? `<th>${name}</th>` : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`; }).join("")}</tr></thead><tbody>${[
+    `<div class="sub"><h3>Model rankings ${V2 ? `<span class="tag" style="margin-left:6px;font-size:12px;font-weight:650;padding:2px 7px;border-radius:5px;background:${evalMode === "audited" ? "#eff6ff" : "#f1f5f9"};color:${evalMode === "audited" ? "#1d4ed8" : "#475569"}">${evalMode === "audited" ? "V2.1" : "V2.0.1"}</span>` : ""}</h3><small>${V2 ? "80 tasks · 3-round mean · " : ""}Select a model for details</small></div><div class="card scroll"><table><thead><tr><th>#</th>${head.map((name) => { const i = colIdx(name); return i < 0 ? `<th>${name}</th>` : `<th><button onclick="rankDir=sort===${i}?-rankDir:${i}===3?-1:1;sort=${i};ranking()">${name}${sort === i ? (rankDir === 1 ? I.ArrowUp : I.ArrowDown) : I.ArrowUpDown}</button></th>`; }).join("")}</tr></thead><tbody>${[
       ...rows,
     ]
       .sort(
@@ -362,27 +364,8 @@ function ranking() {
             : configs[k]?.sd_pct
           : null;
         const rankNum = 1 + rows.filter((r) => r[3] > p).length;
-        let rankBadge = "";
-        if (V2 && evalMode === "audited" && am) {
-          if (am.rank_delta > 0) rankBadge = `<span class="rdelta up">▲${am.rank_delta}</span>`;
-          else if (am.rank_delta < 0) rankBadge = `<span class="rdelta down">▼${Math.abs(am.rank_delta)}</span>`;
-          else rankBadge = `<span class="rdelta same">—</span>`;
-        }
-        let auditCell = "";
-        if (showAuditCols && am) {
-          if (evalMode === "audited") {
-            const relAbs = Math.abs(am.rel_drop_pct);
-            const cls = relAbs < 5 ? "low" : relAbs < 15 ? "mid" : "high";
-            const dStr = am.abs_delta_pp < 0 ? `−${Math.abs(am.abs_delta_pp).toFixed(2)} pp` : "0.00 pp";
-            auditCell = `<td><span class="dropPill ${cls}">${dStr} <span class="kills">(${am.total_killed} ${am.total_killed === 1 ? "kill" : "kills"})</span></span></td>`;
-          } else {
-            const v201Diff = am.audit_mean_pct - (am.v201_mean_pct ?? am.orig_mean_pct);
-            const v201Sign = v201Diff > 0 ? "+" : "";
-            auditCell = `<td><b>${am.audit_mean_pct.toFixed(2)}%</b> <span class="mutedNa">(${v201Sign}${v201Diff.toFixed(2)} pp)</span></td>`;
-          }
-        }
         const costHtml = c == null ? `<span class="mutedNa" title="Standard API pricing unavailable">N/A</span>` : `$${c.toFixed(2)}`;
-        return `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${rankNum}${rankBadge}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>${costHtml}</td><td><span class="meter"><i style="width:${V2 ? p : 2 * p}%;background:${models[v][i][2]}"></i></span><b>${p.toFixed(2)}%</b>${V2 && sd != null ? `<span class="sd"> ± ${sd.toFixed(2)}</span>` : ""}</td>${auditCell}${V2 ? `<td>${steps != null ? steps.toFixed(1) : "—"}</td>` : ""}<td class="actionText">${k >= 0 ? "Runs" : "Details"} →</td></tr>`;
+        return `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${rankNum}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>${costHtml}</td><td><span class="meter"><i style="width:${Math.min(100, 2 * p)}%;background:${models[v][i][2]}"></i></span><b>${p.toFixed(2)}%</b>${V2 && sd != null ? `<span class="sd"> ± ${sd.toFixed(2)}</span>` : ""}</td>${V2 ? `<td>${steps != null ? steps.toFixed(1) : "—"}</td>` : ""}<td class="actionText">${k >= 0 ? "Runs" : "Details"} →</td></tr>`;
       })
       .join("")}</tbody></table></div>`;
 }
@@ -520,6 +503,7 @@ function chart() {
           3.4: [-32, 54],
           3.78: [65, 36],
           2.17: [-80, 52],
+          1.12: [-35, -46],
           0.05: [30, -8],
         };
         if (offsets[c]) options.unshift(offsets[c]);
@@ -981,11 +965,10 @@ function renderAuditDropChart() {
       </div>`;
     })
     .join("");
-  host.innerHTML = `<div class="sub"><h3>V2.1 Pass Rate vs. Original PR Tests</h3><small>Solid bar passes original PR tests + V2.1 audit suites; hatched segment passed original PR tests only</small></div>
-    <div class="card auditDropCard">
+  host.innerHTML = `<div class="auditDropCard" style="border:none;padding:0;box-shadow:none;">
       <div class="auditLegend">
-        <span class="legItem"><span class="swSolid"></span><b>V2.1 Pass Rate</b></span>
-        <span class="legItem"><span class="swDash"></span><b>Original PR Tests Only</b></span>
+        <span class="legItem"><span class="swSolid"></span><b>V2.1</b></span>
+        <span class="legItem"><span class="swDash"></span><b>Original PR tests only</b></span>
         <span class="legItem" style="margin-left:auto;color:#64748b;">Bar end = Original PR tests</span>
       </div>
       ${rowsHtml}
@@ -1060,8 +1043,7 @@ function renderAuditExplorer() {
     })
     .join("");
 
-  host.innerHTML = `<div class="sub"><h3>V2.1 Audit Suites &amp; Evidence</h3><small>Manually reviewed behavioral checks added on top of original repository PR tests</small></div>
-    <div class="card auditDropCard">
+  host.innerHTML = `<div class="card auditDropCard">
       <div class="auditKpis">
         <div class="auditKpi"><div class="kVal">${AUDIT_DATA.audited_tasks} / ${AUDIT_DATA.total_tasks}</div><div class="kLbl">Tasks With Added Audit Suites</div></div>
         <div class="auditKpi"><div class="kVal">${AUDIT_DATA.total_checks}</div><div class="kLbl">Behavioral &amp; Compiler Checks</div></div>
