@@ -5,7 +5,7 @@ const BLOG_POSTS_META = [
     tag: "V2.1 · Audit",
     date: "January 2027",
     title: "Auditing SWE-Bench-ProMax V2",
-    desc: "Manual patch auditing, what broke in the top 3 drops, and why models hack on purpose.",
+    desc: "Manual patch auditing, representative failure cases, and why models hack on purpose.",
   },
   {
     slug: "v2-0-1",
@@ -75,7 +75,7 @@ function renderV21AuditBlogHtml() {
         <li><b>When in doubt, keep the pass:</b> If a failure is borderline or cannot be tested cleanly without false positives, we do not penalize the score.</li>
       </ul>
 
-      <h2>What broke in the top 3 frontier drops</h2>
+      <h2>Representative cases</h2>
       <p>Looking at the highest-effort run from each model family, the three largest drops from original PR tests to V2.1 are DeepSeek-V4.1-Flash, Gemini 4 Neon, and Tencent Hy4. Below are two concrete patch examples from each model.</p>
 
       <h3>1. DeepSeek-V4.1-Flash (35.8% to 30.8%)</h3>
