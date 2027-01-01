@@ -366,7 +366,7 @@ function ranking() {
           : null;
         const rankNum = 1 + rows.filter((r) => r[3] > p).length;
         const costHtml = c == null ? `<span class="mutedNa" title="Standard API pricing unavailable">N/A</span>` : `$${c.toFixed(2)}`;
-        return `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${rankNum}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>${costHtml}</td><td><span class="meter"><i style="width:${Math.min(100, 2 * p)}%;background:${models[v][i][2]}"></i></span><b>${p.toFixed(2)}%</b>${V2 && sd != null ? `<span class="sd"> ± ${sd.toFixed(2)}</span>` : ""}</td>${V2 ? `<td>${steps != null ? steps.toFixed(1) : "-"}</td>` : ""}<td class="actionText">${k >= 0 ? "Runs" : "Details"} →</td></tr>`;
+        return `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${rankNum}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>${costHtml}</td><td><span class="rateCell"><span class="meter"><i style="width:${Math.min(100, 2 * p)}%;background:${models[v][i][2]}"></i></span><span class="rateVal"><b>${p.toFixed(2)}%</b>${V2 && sd != null ? `<span class="sd"> ± ${sd.toFixed(2)}</span>` : ""}</span></span></td>${V2 ? `<td>${steps != null ? steps.toFixed(1) : "-"}</td>` : ""}<td class="actionText">${k >= 0 ? "Runs" : "Details"} →</td></tr>`;
       })
       .join("")}</tbody></table></div>`;
 }

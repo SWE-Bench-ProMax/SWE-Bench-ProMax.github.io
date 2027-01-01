@@ -1679,7 +1679,7 @@ a.killedChip:hover { background: #ffe4e6; border-color: #fda4af; color: #881337;
   .auditSearch { width: 100%; min-width: 0; }
 }
 
-/* Fit all 8 V2.1 columns cleanly on desktop without horizontal clipping */
+/* Give Pass rate column generous room on desktop while keeping other columns compact */
 #ranking.v2 th,
 #ranking.v2 td {
   padding-left: 11px;
@@ -1694,8 +1694,44 @@ a.killedChip:hover { background: #ffe4e6; border-color: #fda4af; color: #881337;
   padding-right: 16px;
   text-align: right;
 }
-#ranking.v2 .meter {
-  width: 96px;
+.rateCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.rateVal {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1121px) {
+  #ranking.v2 table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  #ranking.v2 th:nth-child(1), #ranking.v2 td:nth-child(1) { width: 42px; }
+  #ranking.v2 th:nth-child(2), #ranking.v2 td:nth-child(2) { width: 234px; }
+  #ranking.v2 th:nth-child(3), #ranking.v2 td:nth-child(3) { width: 78px; }
+  #ranking.v2 th:nth-child(4), #ranking.v2 td:nth-child(4) { width: 100px; }
+  #ranking.v2 th:nth-child(5), #ranking.v2 td:nth-child(5) { width: auto; }
+  #ranking.v2 th:nth-child(6), #ranking.v2 td:nth-child(6) { width: 100px; }
+  #ranking.v2 th:nth-child(7), #ranking.v2 td:nth-child(7) { width: 82px; }
+  #ranking.v2 .rateCell {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+  }
+  #ranking.v2 .meter {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 180px;
+    height: 9px;
+    margin-right: 0;
+  }
+  #ranking.v2 .rateVal {
+    min-width: 112px;
+    text-align: right;
+  }
 }
 
 /* Updates strip on V2 Overview */
