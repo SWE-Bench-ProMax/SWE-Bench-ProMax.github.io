@@ -243,9 +243,10 @@ function route() {
       ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>28 manually reviewed behavioral audit suites</b> on top of original PR tests. <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a> · <a href="#v2/audit">Browse audit suites &rarr;</a></span></div>`
       : "";
   const pageHeading = overview ? "Leaderboard" : (page === "audit" ? "V2.1 Audit Suites & Evidence" : tabs[page]);
+  const heroLinks = `<div class="heroLinks">${link(repoUrl, logo("github") + "GitHub")}${link(hf, logo("huggingface-color") + "Dataset")}${link(paper, I.FileText + "Paper")}</div>`;
   main.innerHTML =
     (overview
-      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on extreme-scale code refactoring across seven languages.</p>${stats}<div class="downloads">${logo("huggingface-color")}${link(trajectoryDataset, "Download all V2 trajectories on Hugging Face")}<span class="heroSep">·</span><a href="#v2/blog">Read the blog &rarr;</a></div>${updatesStrip}</div></section>`
+      ? `<section class="hero"><div><h1>SWE-Bench-ProMax</h1><p>Evaluating coding agents on extreme-scale code refactoring across seven languages.</p>${stats}${heroLinks}${updatesStrip}</div></section>`
       : "") +
     `<section class="heading"><h2>${pageHeading}</h2><div class="tools">${evalSwitchHtml}${page === "about" || page === "blog" || page === "audit" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
@@ -714,7 +715,7 @@ function explore() {
     return;
   }
   $("#content").innerHTML =
-    `<div id="configSummary"></div><p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `Expand a task to compare rounds, inspect trajectories, and view model patches.`}</p>
+    `<div id="configSummary"></div><p class="desc">${page === "tasks" ? (V2 ? "Select a row to inspect the task." : "Search task descriptions, repositories and instance IDs. Select a row to inspect the task.") : `Expand a task to compare rounds, inspect trajectories, and view model patches · ${link(trajectoryDataset, "Download V2 trajectories on Hugging Face")}`}</p>
  <div class="filters">${!V2 || page === "runs" ? `<label class="search">${I.Search}<input type="search" aria-label="Search tasks" placeholder="Search tasks or repositories" oninput="q=this.value.toLowerCase().trim();num=0;show()"></label>` : ""}
  ${filter("languageFilter", "All languages", unique(list.map((t) => t.lang)).sort())}
  ${page === "runs" ? filter("model", "All models", runNames, model) + filter("effort", "All efforts", efforts, effort) + filter("round", "All rounds", ["Round 1", "Round 2", "Round 3"]) + filter("result", "All outcomes", ["Passed", "Failed"]) : ""}

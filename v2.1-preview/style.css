@@ -1074,6 +1074,56 @@ article:has(.outcome) > .sub button {
  .runContext:not(:has(details[open])) details {border:0}
 }
 
+.heroLinks {
+  margin-top: 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.heroLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 33px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #dbe0ea;
+  background: #fff;
+  box-shadow: 0 1px 2px #1111;
+  font-size: 13px;
+  font-weight: 540;
+  color: #1e293b;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.heroLinks a:hover {
+  background: #f4f7fe;
+  border-color: #c7d2e5;
+  color: #0f172a;
+}
+.heroLinks img {
+  width: 15px;
+  height: 15px;
+}
+.heroLinks svg {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+}
+.heroLinks a svg:last-child {
+  width: 13px;
+  height: 13px;
+  color: #94a3b8;
+  margin-left: -2px;
+}
+.desc a {
+  color: var(--accent);
+  gap: 3px;
+}
+.desc a:hover {
+  text-decoration: underline;
+}
 .downloads {margin-top:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .downloads a {color:var(--accent);gap:4px;white-space:nowrap}
 .downloads a:hover {text-decoration:underline}
