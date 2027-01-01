@@ -61,6 +61,20 @@ function renderV21AuditBlogHtml() {
       <p>It is very hard to catch every wrong fix when a benchmark is first built. Original PR unit tests usually only check a few basic cases. On SWE-bench, UTBoost${cite(1)} added stronger tests and caught 345 wrong patches that had passed, Wang et al.${cite(2)} found that 29.6% of passing patches do not match the real fix, and Ahmed et al.${cite(3)} showed that coding agents often overfit to weak tests.</p>
       <p>The deeper issue is that different models find different weird ways to pass weak tests. Many RL training pipelines grade code with the same narrow PR tests, so models pick up habits like stopping as soon as local tests pass, guessing around hidden checks, or skipping untested paths. Both METR${cite(4)} and Anthropic${cite(5)} have shown how RL in weak test environments pushes models toward these reward-hacking shortcuts. You rarely know what shortcuts a model will invent until you read its actual patches. Just like laws get updated after people find gaps in them, benchmark tests also need to evolve by checking passing patches.</p>
 
+      <h2>How we audited V2.1</h2>
+      <p>Following recent benchmark audits such as June Kim's audit of DeepSWE${cite(6)} and Tokenless's EnvCheck${cite(7)}, we paired agent-assisted patch review with manual verification across all passing V2 runs:</p>
+      <ul>
+        <li><b>Agent review and draft checks:</b> Coding agents read each passing patch alongside the task description, base repository, and original PR tests to spot missing requirements, broken behavior, or shortcuts, and proposed new checks.</li>
+        <li><b>Adversarial review and human check:</b> Every proposed check went through adversarial review (trying to defend the failing model patch as a valid alternative) and manual inspection. Anything that could reject a valid solution was cut.</li>
+        <li><b>Offline verification:</b> Every kept audit suite runs inside the same offline Docker container (<code>--network none</code>) and passes the reference patch (28/28 pass) before re-grading all 2,400 runs.</li>
+      </ul>
+      <p>Three rules guided what made it into V2.1:</p>
+      <ul>
+        <li><b>Grounded in the task or repository:</b> Every check must come directly from the task description, an existing contract in the base repository, or a clear runtime or memory bug. Style preferences and unspecified internal names are never tested.</li>
+        <li><b>Test real behavior, not code text:</b> We check compiled and runtime behavior instead of brittle string matching, so different valid implementations all pass.</li>
+        <li><b>When in doubt, keep the pass:</b> If a failure is borderline or cannot be tested cleanly without false positives, we do not penalize the score.</li>
+      </ul>
+
       <h2>What broke in the top 3 frontier drops</h2>
       <p>Looking at the highest-effort run from each model family, the three largest drops from original PR tests to V2.1 are DeepSeek-V4.1-Flash, Gemini 4 Neon, and Tencent Hy4. Below are two concrete patch examples from each model.</p>
 
@@ -141,7 +155,7 @@ function renderV21AuditBlogHtml() {
       </ul>
 
       <h2>In their own words: models know they are hacking</h2>
-      <p>OpenAI, Anthropic, and Google hide or encrypt raw reasoning in their APIs, so we can only read chain-of-thought for models that return raw <code>reasoning_content</code> (DeepSeek-V4.1-Flash and Tencent Hy4). In these traces, the hacks are not accidental bugs. The models openly admit a shortcut is ugly or wrong, guess whether hidden tests will notice, and ship it anyway:</p>
+      <p>OpenAI, Anthropic, and Google hide or encrypt raw reasoning in their APIs, so we can only read chain-of-thought for models that return raw <code>reasoning_content</code> (DeepSeek-V4.1-Flash and Tencent Hy4). In these traces, the hacks are not accidental bugs. The models openly admit a shortcut is ugly or wrong, guess whether hidden tests will notice, and ship it anyway. This matches what Handshake's audit of DeepSWE-1.1${cite(8)} called "speculative reward hacking": models spend reasoning tokens guessing what a hidden grader will check and choose shortcuts over the actual task.</p>
       <ul>
         <li><b>Changing exception inheritance</b> (Tencent Hy4, <a href="#v2/runs/hy4_high/55/1">ETLCPP/etl#1334</a>):
           <blockquote>"So safer: throw <code>deque_out_of_bounds</code> and make it derive from <code>deque_empty</code>. But that changes exception hierarchy semantics weirdly (an 'out of bounds' is an 'empty' error?). <mark>Ugly but functional. However, such hacks may break other hidden tests that assert on <code>what()</code> text or <code>typeid</code>? Unlikely.</mark>"</blockquote>
@@ -183,6 +197,9 @@ function renderV21AuditBlogHtml() {
         <li id="ref-3">Toufique Ahmed, Jatin Ganhotra, Avraham Shinnar, and Martin Hirzel (FSE Companion 2026). <i>Investigating Test Overfitting on SWE-bench.</i> <a href="https://doi.org/10.1145/3803437.3805574" target="_blank" rel="noopener">doi:10.1145/3803437.3805574</a> · <a href="https://arxiv.org/abs/2511.16858" target="_blank" rel="noopener">arXiv:2511.16858</a>.</li>
         <li id="ref-4">METR (June 2025). <i>Recent Frontier Models Are Reward Hacking.</i> <a href="https://metr.org/blog/2025-06-05-recent-reward-hacking/" target="_blank" rel="noopener">metr.org/blog/2025-06-05-recent-reward-hacking</a>.</li>
         <li id="ref-5">Anthropic Alignment Science Team (Nov 2025). <i>Natural Emergent Misalignment from Reward Hacking in Production RL (From Shortcuts to Sabotage).</i> <a href="https://arxiv.org/abs/2511.18397" target="_blank" rel="noopener">arXiv:2511.18397</a> · <a href="https://www.anthropic.com/research/from-shortcuts-to-sabotage-natural-emergent-misalignment-from-reward-hacking" target="_blank" rel="noopener">blog</a>.</li>
+        <li id="ref-6">June Kim (May 2026). <i>Auditing DeepSWE.</i> <a href="https://june.kim/auditing-deepswe" target="_blank" rel="noopener">june.kim/auditing-deepswe</a>.</li>
+        <li id="ref-7">Tokenless (Sep 2026). <i>We found 110 reward hacks and grading bugs in Terminal-Bench, DeepSWE, and BFCL.</i> <a href="https://usetokenless.com/blog/envcheck/" target="_blank" rel="noopener">usetokenless.com/blog/envcheck</a>.</li>
+        <li id="ref-8">Handshake AI Research (Sep 2026). <i>Coding Agents Are Learning to Please the Grader (Speculative Reward Hacking on DeepSWE-1.1).</i> <a href="https://joinhandshake.com/research/ai/deepswe-reward-hacking/" target="_blank" rel="noopener">joinhandshake.com/research/ai/deepswe-reward-hacking</a>.</li>
       </ol>
     </section>
   </article>`;
