@@ -974,6 +974,7 @@ function renderAuditDropChart() {
     })
     .join("");
   host.innerHTML = `<div class="auditDropCard" style="border:none;padding:0;box-shadow:none;">
+      <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.55;">V2.1 adds 28 manually reviewed behavior test suites on top of the original repository PR tests. Solid bars pass both; hatched segments passed original PR tests only. <a href="#v2/blog/v2-1-audit" style="color:var(--accent);font-weight:600;">Read the V2.1 audit blog &rarr;</a></p>
       <div class="auditLegend">
         <span class="legItem"><span class="swSolid"></span><b>V2.1</b></span>
         <span class="legItem"><span class="swDash"></span><b>Original PR tests only</b></span>
