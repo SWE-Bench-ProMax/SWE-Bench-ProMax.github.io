@@ -108,12 +108,12 @@ init_object_fields_with_values(cx, func, shape, &amp;[length_value, name_value.i
       </ul>
 
       <h2>V2.1 release and trajectory archive</h2>
-      <p>The audited V2.1 tests and scripts are published on <a href="https://github.com/SWE-Bench-ProMax/SWE-Bench-ProMax" target="_blank" rel="noopener">GitHub</a> and <a href="https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax" target="_blank" rel="noopener">Hugging Face</a>. All 2,400 runs across 10 configurations (including Tencent Hy4) are hosted on <a href="https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax-Trajectories" target="_blank" rel="noopener">Hugging Face Trajectories</a> and browsable directly in the <a href="#v2/runs">Runs explorer</a>:</p>
+      <p>The audited V2.1 tests and scripts are published on <a href="https://github.com/SWE-Bench-ProMax/SWE-Bench-ProMax" target="_blank" rel="noopener">GitHub</a> and <a href="https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax" target="_blank" rel="noopener">Hugging Face</a>. All 2,400 runs across 10 configurations (including Tencent Hy4) are hosted on <a href="https://huggingface.co/datasets/swe-bench-promax/SWE-Bench-ProMax-Trajectories" target="_blank" rel="noopener">Hugging Face Trajectories</a> and can be inspected step by step directly on any run page in the <a href="#v2/runs">Runs explorer</a>:</p>
       <ul>
-        <li><code>runs/&lt;model&gt;_&lt;effort&gt;/round{1,2,3}/trajectories/&lt;instance_id&gt;.traj.json</code>: full sanitized execution traces (preserving raw <code>reasoning_content</code> where exposed by the API).</li>
-        <li><code>runs/&lt;model&gt;_&lt;effort&gt;/round{1,2,3}/preds.json</code>: submitted git patches for all 80 tasks.</li>
-        <li><code>runs/&lt;model&gt;_&lt;effort&gt;/round{1,2,3}/pass_rate.json</code>: per-task evaluation labels (<code>passed</code>, <code>audit_pass</code>, <code>hacking_warning</code>, <code>final_pass</code>).</li>
-        <li><code>leaderboard_v2.1.json</code> and <code>audit_evidence.json</code>: aggregate 3-round scores and grounding metadata for all 28 audit suites.</li>
+        <li><code>manifest.csv</code>: index of every run with configuration, round, task ID, archive path, and V2.1 pass labels.</li>
+        <li><code>v2.0.1/&lt;config&gt;.zip</code> and <code>v2.1/hy4_high.zip</code>: per-configuration archives containing 240 full sanitized execution traces (preserving raw <code>reasoning_content</code> where exposed by the API).</li>
+        <li><code>v2.1/pass_rate/</code>: per-round <code>pass_rate.json</code> files with <code>passed</code>, <code>audit_pass</code>, <code>hacking_warning</code>, and <code>final_pass</code> labels.</li>
+        <li><code>v2.1/leaderboard_v2.1.json</code> and <code>v2.1/audit_evidence.json</code>: aggregate 3-round scores and grounding metadata for all 28 audit suites.</li>
       </ul>
       <p>If you evaluate your own agent on SWE-Bench-ProMax, audit its passing runs, and write reusable tests that catch new loopholes, reach out or open a PR to contribute them.</p>
     </section>

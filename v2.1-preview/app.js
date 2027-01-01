@@ -240,7 +240,7 @@ function route() {
       : "";
   const updatesStrip =
     overview && V2
-      ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>28 manually reviewed behavioral audit suites</b> on top of original PR tests — <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a> · <a href="#v2/audit">Browse audit suites &rarr;</a></span></div>`
+      ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>28 manually reviewed behavioral audit suites</b> on top of original PR tests. <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a> · <a href="#v2/audit">Browse audit suites &rarr;</a></span></div>`
       : "";
   const pageHeading = overview ? "Leaderboard" : (page === "audit" ? "V2.1 Audit Suites & Evidence" : tabs[page]);
   main.innerHTML =
@@ -365,7 +365,7 @@ function ranking() {
           : null;
         const rankNum = 1 + rows.filter((r) => r[3] > p).length;
         const costHtml = c == null ? `<span class="mutedNa" title="Standard API pricing unavailable">N/A</span>` : `$${c.toFixed(2)}`;
-        return `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${rankNum}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>${costHtml}</td><td><span class="meter"><i style="width:${Math.min(100, 2 * p)}%;background:${models[v][i][2]}"></i></span><b>${p.toFixed(2)}%</b>${V2 && sd != null ? `<span class="sd"> ± ${sd.toFixed(2)}</span>` : ""}</td>${V2 ? `<td>${steps != null ? steps.toFixed(1) : "—"}</td>` : ""}<td class="actionText">${k >= 0 ? "Runs" : "Details"} →</td></tr>`;
+        return `<tr class="click" onclick="openConfig(${i},'${e}')"><td>${rankNum}</td><td><button class="modelName">${logo(models[v][i][1])}${models[v][i][0]} ${I.ChevronRight}</button></td><td>${e}</td><td>${costHtml}</td><td><span class="meter"><i style="width:${Math.min(100, 2 * p)}%;background:${models[v][i][2]}"></i></span><b>${p.toFixed(2)}%</b>${V2 && sd != null ? `<span class="sd"> ± ${sd.toFixed(2)}</span>` : ""}</td>${V2 ? `<td>${steps != null ? steps.toFixed(1) : "-"}</td>` : ""}<td class="actionText">${k >= 0 ? "Runs" : "Details"} →</td></tr>`;
       })
       .join("")}</tbody></table></div>`;
 }
@@ -805,7 +805,7 @@ function show() {
 function runGroup(t, runs) {
   const passes = runs.filter(([, , passed]) => passed).length;
   return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span class="passCount" title="Passed runs / total runs">${passes}/${runs.length} passed</span></summary>${runs.map(([k,n,p,time,calls]) =>
-    `<a class="trial" href="${runsLink(k)}/${t.row}/${n}"><span class="trialModel"><b>${runModel(k)}</b><span class="effort">${level(k)}</span></span><span>Round ${n}</span><span>${calls} steps · ${time == null ? "—" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
+    `<a class="trial" href="${runsLink(k)}/${t.row}/${n}"><span class="trialModel"><b>${runModel(k)}</b><span class="effort">${level(k)}</span></span><span>Round ${n}</span><span>${calls} steps · ${time == null ? "-" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
 }
 function badge(p) {
   return (
@@ -841,7 +841,7 @@ function outcomes(i, k = -1) {
                       "<td>" +
                       (r
                         ? `<a class="outcome" aria-label="${runModel(j)} ${level(j)} round ${b}, ${r[2] ? "passed" : "failed"}, view run details" href="${runsLink(j)}/${i}/${b}">${badge(r[2])}</a>`
-                        : "—") +
+                        : "-") +
                       "</td>"
                     );
                   })
@@ -865,6 +865,7 @@ function runPage(i, k, n) {
     <div class="runContext">
       <details><summary>Task description</summary><div class="description">${esc(t.text)}</div>
       <p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} · ${link(hf + "/viewer/v2/test?row=" + i, "Dataset row")}</p></details>
+      <details class="traj" ontoggle="if(this.open)loadTrajectory(this,${i},${k},${n})"><summary>Execution trajectory · ${run[4]} steps</summary><div></div></details>
       <details class="patch" ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details>
       <details class="patch" ontoggle="if(this.open)loadPatch(this,${i},-1,0)"><summary>Reference patch · ${t.files} files</summary><div></div></details>
       <details><summary>Other runs</summary>${outcomes(i,k)}</details>
@@ -897,8 +898,8 @@ function openConfig(i, e) {
       logo(img) + " " + name + " (" + e + ")",
       `<p>Evaluated across all 80 V2 tasks (3 rounds, offline Docker <code>--network none</code>). Full trajectory bundle pending public upload.</p>
       <div class="scroll"><table><thead><tr><th>Suite</th><th>Pass rate ± SD</th><th>Round solved (/80)</th><th>Avg. steps</th></tr></thead><tbody>
-      <tr><td><b>Audited V2.1</b> (28 suites)</td><td><b>${am.audit_mean_pct.toFixed(2)}%</b> ± ${am.audit_sd_pct.toFixed(2)}</td><td>${am.audit_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "—"}</td></tr>
-      <tr><td>Original V2.0.1</td><td>${am.orig_mean_pct.toFixed(2)}% ± ${am.orig_sd_pct.toFixed(2)}</td><td>${am.orig_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "—"}</td></tr>
+      <tr><td><b>Audited V2.1</b> (28 suites)</td><td><b>${am.audit_mean_pct.toFixed(2)}%</b> ± ${am.audit_sd_pct.toFixed(2)}</td><td>${am.audit_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "-"}</td></tr>
+      <tr><td>Original V2.0.1</td><td>${am.orig_mean_pct.toFixed(2)}% ± ${am.orig_sd_pct.toFixed(2)}</td><td>${am.orig_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "-"}</td></tr>
       <tr><td>Audit Drop</td><td colspan="3"><b>${am.abs_delta_pp.toFixed(2)} pp (${am.rel_drop_pct.toFixed(1)}%)</b> · ${am.total_killed} verified kills across 3 rounds (${am.killed_rounds.join(", ")})</td></tr>
       </tbody></table></div>`,
     );
@@ -948,7 +949,7 @@ function renderAuditDropChart() {
           ? `<span class="rdelta up">▲${m.rank_delta}</span>`
           : m.rank_delta < 0
             ? `<span class="rdelta down">▼${Math.abs(m.rank_delta)}</span>`
-            : `<span class="rdelta same">—</span>`;
+            : `<span class="rdelta same">-</span>`;
       const relAbs = Math.abs(m.rel_drop_pct);
       const cls = relAbs < 5 ? "low" : relAbs < 15 ? "mid" : "high";
       const dStr = m.abs_delta_pp < 0 ? `−${Math.abs(m.abs_delta_pp).toFixed(2)} pp` : "0.00 pp";
@@ -1077,6 +1078,229 @@ async function readCompressed(path) {
   const res = await fetch(path + "?v=202");
   if (!res.ok) throw Error(res.status);
   return new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).text();
+}
+
+const zipIndexCache = new Map();
+
+async function fetchRange(url, start, end) {
+  const res = await fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
+  if (res.status !== 206 && res.status !== 200) throw Error("HTTP " + res.status);
+  return { buf: new Uint8Array(await res.arrayBuffer()), headers: res.headers };
+}
+
+async function loadZipIndex(slug) {
+  if (zipIndexCache.has(slug)) return zipIndexCache.get(slug);
+  const rel = slug === "hy4_high" ? "v2.1/hy4_high.zip" : `v2.0.1/${slug}.zip`;
+  const url = `${trajectoryDataset}/resolve/main/${rel}`;
+  const probe = await fetch(url, { headers: { Range: "bytes=0-0" } });
+  if (probe.status !== 206 && probe.status !== 200) throw Error("HTTP " + probe.status);
+  const cr = probe.headers.get("Content-Range") || "";
+  const total = Number(cr.split("/")[1] || probe.headers.get("Content-Length") || 0);
+  if (!total) throw Error("Missing archive size");
+  const tailLen = Math.min(total, 65557);
+  const tailStart = total - tailLen;
+  const { buf: tail } = await fetchRange(url, tailStart, total - 1);
+  const tdv = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+  let eocd = -1;
+  for (let p = tail.length - 22; p >= 0; p--) {
+    if (tdv.getUint32(p, true) === 0x06054b50) { eocd = p; break; }
+  }
+  if (eocd < 0) throw Error("Invalid ZIP header");
+  const cdSize = tdv.getUint32(eocd + 12, true);
+  const cdOffset = tdv.getUint32(eocd + 16, true);
+  let cdBuf;
+  if (cdOffset >= tailStart && cdOffset + cdSize <= total) {
+    cdBuf = tail.subarray(cdOffset - tailStart, cdOffset - tailStart + cdSize);
+  } else {
+    cdBuf = (await fetchRange(url, cdOffset, cdOffset + cdSize - 1)).buf;
+  }
+  const cdv = new DataView(cdBuf.buffer, cdBuf.byteOffset, cdBuf.byteLength);
+  const dec = new TextDecoder();
+  const entries = new Map();
+  let off = 0;
+  while (off + 46 <= cdBuf.length && cdv.getUint32(off, true) === 0x02014b50) {
+    const method = cdv.getUint16(off + 10, true);
+    const compSize = cdv.getUint32(off + 20, true);
+    const nameLen = cdv.getUint16(off + 28, true);
+    const extraLen = cdv.getUint16(off + 30, true);
+    const commLen = cdv.getUint16(off + 32, true);
+    const localOff = cdv.getUint32(off + 42, true);
+    const name = dec.decode(cdBuf.subarray(off + 46, off + 46 + nameLen));
+    entries.set(name, { method, compSize, localOff, nameLen });
+    off += 46 + nameLen + extraLen + commLen;
+  }
+  const idx = { url, entries };
+  zipIndexCache.set(slug, idx);
+  return idx;
+}
+
+async function fetchTrajectoryJson(slug, roundNum, instanceId) {
+  const { url, entries } = await loadZipIndex(slug);
+  const member = `${slug}/round${roundNum}/${instanceId}.traj.json`;
+  const ent = entries.get(member);
+  if (!ent) throw Error("Trajectory member not found");
+  const fetchEnd = ent.localOff + 30 + ent.nameLen + 1024 + ent.compSize;
+  const { buf } = await fetchRange(url, ent.localOff, fetchEnd);
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (dv.getUint32(0, true) !== 0x04034b50) throw Error("Bad local header");
+  const lName = dv.getUint16(26, true);
+  const lExtra = dv.getUint16(28, true);
+  const start = 30 + lName + lExtra;
+  const payload = buf.subarray(start, start + ent.compSize);
+  let text;
+  if (ent.method === 8) {
+    text = await new Response(
+      new Blob([payload]).stream().pipeThrough(new DecompressionStream("deflate-raw")),
+    ).text();
+  } else if (ent.method === 0) {
+    text = new TextDecoder().decode(payload);
+  } else {
+    throw Error("Unsupported compression " + ent.method);
+  }
+  return { doc: JSON.parse(text), archiveUrl: url };
+}
+
+function parseTrajSteps(messages) {
+  const steps = [];
+  let cur = null;
+  for (const m of messages || []) {
+    const role = m.role;
+    const isAssistant = role === "assistant" || (!role && (Array.isArray(m.output) || m.extra?.actions));
+    const isTool = role === "tool" || m.type === "function_call_output";
+    if (isAssistant) {
+      const cmds = [];
+      if (Array.isArray(m.extra?.actions)) {
+        for (const a of m.extra.actions) if (a?.command) cmds.push(String(a.command));
+      }
+      if (!cmds.length && Array.isArray(m.tool_calls)) {
+        for (const tc of m.tool_calls) {
+          try {
+            const args = JSON.parse(tc.function?.arguments || "{}");
+            if (args.command) cmds.push(String(args.command));
+          } catch {}
+        }
+      }
+      let msgText = typeof m.content === "string" ? m.content.trim() : "";
+      if (!msgText && Array.isArray(m.output)) {
+        const parts = [];
+        for (const item of m.output) {
+          if (item.type === "message" && Array.isArray(item.content)) {
+            for (const c of item.content) if (c.text) parts.push(c.text);
+          }
+        }
+        msgText = parts.join("\n").trim();
+      }
+      let reasoning = m.reasoning_content || "";
+      if (!reasoning && m.extra?.response?.choices?.[0]?.message?.reasoning_content) {
+        reasoning = m.extra.response.choices[0].message.reasoning_content;
+      }
+      cur = {
+        step: steps.length + 1,
+        msg: msgText,
+        reasoning: String(reasoning || "").trim(),
+        cmds,
+        outputs: [],
+      };
+      steps.push(cur);
+    } else if (isTool && cur) {
+      let outText = "";
+      let rc = m.extra?.returncode;
+      if (typeof m.extra?.raw_output === "string") {
+        outText = m.extra.raw_output;
+      } else {
+        const raw = typeof m.content === "string" ? m.content : (typeof m.output === "string" ? m.output : "");
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (rc == null && parsed.returncode != null) rc = parsed.returncode;
+            outText = parsed.output ?? (parsed.output_head ? parsed.output_head + "\n...[truncated]...\n" + (parsed.output_tail || "") : raw);
+          } else {
+            outText = raw;
+          }
+        } catch {
+          outText = raw;
+        }
+      }
+      cur.outputs.push({ text: String(outText || ""), rc });
+    }
+  }
+  return steps;
+}
+
+async function loadTrajectory(section, i, k, n) {
+  const panel = section.querySelector("div");
+  if (panel.childNodes.length) return;
+  const slug = configs[k].slug;
+  const iid = list[i].id;
+  panel.textContent = "Loading trajectory from Hugging Face...";
+  try {
+    const { doc, archiveUrl } = await fetchTrajectoryJson(slug, n, iid);
+    const steps = parseTrajSteps(doc.messages);
+    if (!steps.length) {
+      panel.textContent = "No execution steps recorded.";
+      return;
+    }
+    const renderList = (query, expandAll) => {
+      const qLower = query.trim().toLowerCase();
+      const matched = qLower
+        ? steps.filter((s) =>
+            (s.cmds.join("\n") + "\n" + s.msg + "\n" + s.reasoning + "\n" + s.outputs.map((o) => o.text).join("\n"))
+              .toLowerCase()
+              .includes(qLower),
+          )
+        : steps;
+      const html = matched
+        .map((s) => {
+          const firstCmd = (s.cmds[0] || s.msg || "(model step)").split("\n")[0].slice(0, 120);
+          const lastRc = s.outputs.length ? s.outputs[s.outputs.length - 1].rc : null;
+          const rcBadge =
+            lastRc == null
+              ? ""
+              : `<span class="trajRc ${lastRc === 0 ? "ok" : "err"}">rc=${lastRc}</span>`;
+          const reasonHtml = s.reasoning
+            ? `<details class="trajReason"><summary>Reasoning (${s.reasoning.length.toLocaleString()} chars)</summary><pre>${esc(s.reasoning)}</pre></details>`
+            : "";
+          const msgHtml = s.msg ? `<div class="trajMsg">${esc(s.msg)}</div>` : "";
+          const cmdHtml = s.cmds.map((c) => `<pre class="trajCmd">$ ${esc(c)}</pre>`).join("");
+          const outHtml = s.outputs
+            .map((o, idx) => {
+              const lines = o.text ? o.text.split("\n").length : 0;
+              const label = `Output${s.outputs.length > 1 ? " #" + (idx + 1) : ""} (${lines} ${lines === 1 ? "line" : "lines"}${o.rc != null ? ", rc=" + o.rc : ""})`;
+              return `<details class="trajOut" ${lines <= 12 ? "open" : ""}><summary>${label}</summary><pre>${esc(o.text || "(empty)")}</pre></details>`;
+            })
+            .join("");
+          return `<details class="trajStep" ${expandAll || s.step <= 2 ? "open" : ""}>
+            <summary><span class="trajNum">Step ${s.step}</span><span class="trajPreview">${esc(firstCmd)}</span>${rcBadge}</summary>
+            <div class="trajBody">${reasonHtml}${msgHtml}${cmdHtml}${outHtml}</div>
+          </details>`;
+        })
+        .join("");
+      return html || '<p style="color:#64748b;font-size:13px;">No matching steps.</p>';
+    };
+    let expanded = false;
+    panel.innerHTML = `<div class="trajToolbar">
+      <span><b>${steps.length} steps</b> (${doc.messages.length} messages)</span>
+      <input type="search" placeholder="Filter steps, commands, or output..." aria-label="Filter trajectory steps" />
+      <button type="button" data-act="toggle">Expand all</button>
+      ${link(archiveUrl, "Download ZIP")}
+    </div><div class="trajList">${renderList("", false)}</div>`;
+    const inp = panel.querySelector("input");
+    const btn = panel.querySelector('button[data-act="toggle"]');
+    const listEl = panel.querySelector(".trajList");
+    inp.oninput = () => { listEl.innerHTML = renderList(inp.value, expanded); };
+    btn.onclick = () => {
+      expanded = !expanded;
+      btn.textContent = expanded ? "Collapse all" : "Expand all";
+      listEl.innerHTML = renderList(inp.value, expanded);
+    };
+  } catch (err) {
+    const isHy4 = slug === "hy4_high";
+    panel.innerHTML = isHy4
+      ? `<p style="color:#64748b;font-size:13.5px;">Tencent Hy4 trajectory archive is staged and pending upload to Hugging Face. You can inspect the full submitted patch below.</p>`
+      : `<p style="color:#64748b;font-size:13.5px;">Could not stream trajectory (${esc(err.message)}). ${link(trajectoryDataset, "Open on Hugging Face")} <button type="button">Retry</button></p>`;
+    const retry = panel.querySelector("button");
+    if (retry) retry.onclick = () => { panel.replaceChildren(); loadTrajectory(section, i, k, n); };
+  }
 }
 async function loadPatch(section, i, k, n) {
   const panel = section.querySelector("div");
