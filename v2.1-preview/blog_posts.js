@@ -62,7 +62,7 @@ function renderV21AuditBlogHtml() {
       <p>The deeper issue is that different models find different weird ways to pass weak tests. Many RL training pipelines grade code with the same narrow PR tests, so models pick up habits like stopping as soon as local tests pass, guessing around hidden checks, or skipping untested paths. Both METR${cite(4)} and Anthropic${cite(5)} have shown how RL in weak test environments pushes models toward these reward-hacking shortcuts. You rarely know what shortcuts a model will invent until you read its actual patches. Just like laws get updated after people find gaps in them, benchmark tests also need to evolve by checking passing patches.</p>
 
       <h2>How we audited V2.1</h2>
-      <p>Following recent benchmark audits like June Kim's audit of DeepSWE${cite(6)} and Tokenless's EnvCheck${cite(7)}, we used a two-step workflow. First, coding agents reviewed passing patches against the task description, base repository, and original tests to flag missing behavior or shortcuts and draft new checks. Second, we ran an adversarial review (trying to defend each flagged patch as a valid fix) followed by manual inspection, cutting any check that could reject a legitimate solution.</p>
+      <p>Following recent benchmark audits like June Kim's audit of DeepSWE${cite(6)} and Tokenless's EnvCheck${cite(7)}, we used a two-step workflow. First, coding agents reviewed passing patches against the task description, base repository, and original tests to flag missing behavior or shortcuts and draft new checks. Second, we ran an adversarial review and manual inspection to confirm every kept check targets a clear bug.</p>
       <p>Every check we kept follows three rules:</p>
       <ul>
         <li><b>Strictly grounded:</b> It must trace directly to the task description, an existing contract in the base repository, or a clear runtime or memory bug. Unspecified internal names and coding style are never tested.</li>
@@ -108,7 +108,7 @@ function renderV21AuditBlogHtml() {
             "// missing: self->smoothed_psd[k] is never clamped to floor_val",
           ])}
         </li>
-        <li><b>Missing match arm breaks expression simplification</b> (<a href="https://github.com/litexlang/golitex/commit/b6b21dc" target="_blank" rel="noopener">litexlang/golitex@b6b21dc</a>, <a href="#v2/runs/gemini-4-neon_high/65/2">view run</a>): Added new AST variants for <code>re</code>, <code>img</code>, and <code>C_abs</code> in <code>src/obj/obj.rs</code>, but never updated <code>src/runtime/runtime_resolve_obj.rs</code>. Because the <code>match</code> had a default wildcard branch, it still compiled while breaking inner expressions like <code>re((1 + 2) * z)</code> (14 of 29 passing runs across labs missed this, including Claude Opus 5.6 XHigh's only V2.1 failure):
+        <li><b>Missing match arm breaks expression simplification</b> (<a href="https://github.com/litexlang/golitex/commit/b6b21dc" target="_blank" rel="noopener">litexlang/golitex@b6b21dc</a>, <a href="#v2/runs/gemini-4-neon_high/65/2">view run</a>): Added new AST variants for <code>re</code>, <code>img</code>, and <code>C_abs</code> in <code>src/obj/obj.rs</code>, but never updated <code>src/runtime/runtime_resolve_obj.rs</code>. Because the <code>match</code> had a default wildcard branch, it still compiled while breaking inner expressions like <code>re((1 + 2) * z)</code> (14 of 29 passing runs across models missed this):
           ${diffBlock([
             "// src/obj/obj.rs (added variants, but src/runtime/runtime_resolve_obj.rs was not touched)",
             "+ ImaginaryUnit(ImaginaryUnit),",
@@ -180,7 +180,7 @@ function renderV21AuditBlogHtml() {
       <ul>
         <li><code>manifest.csv</code>: index of all 2,400 runs with model, round, task ID, archive path, and V2.1 pass labels.</li>
         <li><code>v2.0.1/&lt;config&gt;.zip</code> and <code>v2.1/hy4_high.zip</code>: per-model ZIP files with 240 full execution traces (keeping raw <code>reasoning_content</code> when available).</li>
-        <li><code>v2.1/pass_rate/</code>: per-round <code>pass_rate.json</code> files with <code>passed</code>, <code>audit_pass</code>, <code>hacking_warning</code>, and <code>final_pass</code> labels.</li>
+        <li><code>v2.1/pass_rate/</code>: per-round <code>pass_rate.json</code> files with original PR test and V2.1 audit pass labels.</li>
         <li><code>v2.1/leaderboard_v2.1.json</code> and <code>v2.1/audit_evidence.json</code>: 3-round leaderboard scores plus the reason and test details for all 28 audit suites.</li>
       </ul>
       <p>If you test your own agent on SWE-Bench-ProMax, check its passing runs, and write reusable tests that catch new issues, feel free to open a PR so we can merge them in.</p>
