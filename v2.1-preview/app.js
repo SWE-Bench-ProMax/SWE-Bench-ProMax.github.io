@@ -795,17 +795,27 @@ function show() {
     ? `${total} tasks · ${count.toLocaleString()} runs`
     : `${total} tasks`;
   const body = runs
-    ? `<div class="runSort">Sort by <button onclick="listSort='';num=0;show()">Task</button>${["Steps", "Duration"].map(key => `<button onclick="sortList('${key}')">${key}${listSort !== key ? I.ArrowUpDown : listDir === 1 ? I.ArrowUp : I.ArrowDown}</button>`).join("")}</div>` +
-      slice.map(t => runGroup(t, groups.get(t.row))).join("")
+    ? `<div class="runSort">Sort by <button onclick="listSort='';num=0;show()">Task</button>${["Steps", "Duration"].map(key => `<button onclick="sortList('${key}')">${key}${listSort !== key ? I.ArrowUpDown : listDir === 1 ? I.ArrowUp : I.ArrowDown}</button>`).join("")}<button type="button" onclick="toggleRunGroups(this)" style="margin-left:auto">Expand all</button></div>` +
+      slice.map((t, idx) => {
+        const rs = groups.get(t.row);
+        const autoOpen = (model && idx < 3) || (!model && idx === 0 && rs.length <= 12);
+        return runGroup(t, rs, autoOpen);
+      }).join("")
     : `<div class="card scroll"><table><thead><tr>${["Repository / Task", "Language", "Files changed", "Description"].map(listHeading).join("")}</tr></thead><tbody>${slice.map(t =>
       `<tr class="click" onclick="detail(${t.row})"><td><button>${esc(t.repo)}</button><small>${esc(t.id)}</small></td><td>${t.lang}</td><td>${t.files}</td><td><div class="clip">${esc(t.text.slice(0, 240))}</div></td></tr>`).join("")}</tbody></table></div>`;
   $("#results").classList.toggle("taskList", V2 && !runs);
   $("#results").innerHTML =
     `<div class="sub"><b>${summary}</b></div>${body}${total ? "" : '<p class="empty">No matches. Try removing a filter.</p>'}<div class="pager"><button aria-label="Previous page" ${num ? "" : "disabled"} onclick="num--;show();scrollTo(0,0)">${I.ChevronLeft}</button>${total ? start + 1 : 0}–${Math.min(total, start + 15)} of ${total}${runs && total ? `<label>Page <input type="number" min="1" max="${pages}" aria-label="Page number" value="${num+1}" onchange="jumpPage(this)" onkeydown="if(event.key==='Enter')this.blur()"> / ${pages}</label>` : ""}<button aria-label="Next page" ${start + 15 >= total ? "disabled" : ""} onclick="num++;show();scrollTo(0,0)">${I.ChevronRight}</button></div>`;
 }
-function runGroup(t, runs) {
+function toggleRunGroups(btn) {
+  const boxes = [...document.querySelectorAll("#results details.group")];
+  const openAll = boxes.some(d => !d.open);
+  boxes.forEach(d => (d.open = openAll));
+  btn.textContent = openAll ? "Collapse all" : "Expand all";
+}
+function runGroup(t, runs, openByDefault = false) {
   const passes = runs.filter(([, , passed]) => passed).length;
-  return `<details class="card group" data-row="${t.row}"><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span class="passCount" title="Passed runs / total runs">${passes}/${runs.length} passed</span></summary>${runs.map(([k,n,p,time,calls]) =>
+  return `<details class="card group" data-row="${t.row}"${openByDefault ? " open" : ""}><summary>${I.ChevronRight}<span><b>${esc(t.repo)}</b><small>${esc(t.id)} · ${t.lang}</small></span><span class="passCount" title="Passed runs / total runs">${passes}/${runs.length} passed</span></summary>${runs.map(([k,n,p,time,calls]) =>
     `<a class="trial" href="${runsLink(k)}/${t.row}/${n}"><span class="trialModel"><b>${runModel(k)}</b><span class="effort">${level(k)}</span></span><span>Round ${n}</span><span>${calls} steps · ${time == null ? "-" : Math.round(time)+"s"}</span>${badge(p)}${I.ChevronRight}</a>`).join("")}</details>`;
 }
 function badge(p) {
@@ -871,14 +881,18 @@ function runPage(i, k, n) {
     <div class="runMeta"><b>${runModel(k)} <span class="effort">${level(k)}</span></b><span>Round ${n}</span><span>${run[4]} steps${run[3] === null ? "" : " · " + run[3] + "s"}</span></div>
     ${auditBanner}
     <div class="runContext">
+      <details class="patch" id="runModelPatch"${run[5] ? " open" : ""} ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details>
+      <details class="traj" id="runTrajPanel" open ontoggle="if(this.open)loadTrajectory(this,${i},${k},${n})"><summary>Execution trajectory · ${run[4]} steps</summary><div></div></details>
       <details><summary>Task description</summary><div class="description">${esc(t.text)}</div>
       <p>${link("https://github.com/" + encodeURI(t.repo) + "/tree/" + encodeURIComponent(t.commit), "Base commit")} · ${link(hf + "/viewer/v2/test?row=" + i, "Dataset row")}</p></details>
-      <details class="traj" ontoggle="if(this.open)loadTrajectory(this,${i},${k},${n})"><summary>Execution trajectory · ${run[4]} steps</summary><div></div></details>
-      <details class="patch" ontoggle="if(this.open)loadPatch(this,${i},${k},${n})"><summary>Model patch${run[5] ? "" : " · Empty"}</summary><div></div></details>
       <details class="patch" ontoggle="if(this.open)loadPatch(this,${i},-1,0)"><summary>Reference patch · ${t.files} files</summary><div></div></details>
       <details><summary>Other runs</summary>${outcomes(i,k)}</details>
     </div>
     </div>`;
+  const patchEl = $("#runModelPatch");
+  if (patchEl && patchEl.open) loadPatch(patchEl, i, k, n);
+  const trajEl = $("#runTrajPanel");
+  if (trajEl && trajEl.open) loadTrajectory(trajEl, i, k, n);
   if (from) $("#returnList").onclick = event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -1017,7 +1031,7 @@ function renderAuditExplorer() {
     return hay.includes(auditQuery);
   });
 
-  const renderCard = (s) => {
+  const renderCard = (s, openByDefault = false) => {
       const checkSummary = s.checks.map((c) => c.title).join(" · ");
       const checksHtml = s.checks
         .map(
@@ -1043,7 +1057,7 @@ function renderAuditExplorer() {
       const rightBadge = s.audit_killed_runs === 0
         ? `<span class="killBadge zero">Coverage guard</span>`
         : `<span class="killBadge">${s.audit_killed_runs} / ${s.original_passing_runs} caught</span>`;
-      return `<details class="suiteItem">
+      return `<details class="suiteItem"${openByDefault ? " open" : ""}>
         <summary class="suiteSummary">
           <div class="suiteLeft">
             <span class="suiteId">${esc(s.instance_id)}</span>
@@ -1065,13 +1079,13 @@ function renderAuditExplorer() {
 
   const caughtSuites = filteredSuites.filter((s) => s.audit_killed_runs > 0);
   const guardSuites = filteredSuites.filter((s) => s.audit_killed_runs === 0);
-  const suiteCards = caughtSuites.map(renderCard).join("");
+  const suiteCards = caughtSuites.map((s, idx) => renderCard(s, idx < 2)).join("");
   const guardSection = guardSuites.length
     ? `<details id="guardSuitesBox" style="margin-top:16px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;">
         <summary style="padding:11px 14px;cursor:pointer;font-size:13.5px;font-weight:600;color:#475569;list-style:none;display:flex;align-items:center;justify-content:space-between;">
           <span>${guardSuites.length} additional coverage guards (passed by all current models)</span>${I.ChevronDown}
         </summary>
-        <div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:8px;">${guardSuites.map(renderCard).join("")}</div>
+        <div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:8px;">${guardSuites.map((s) => renderCard(s, false)).join("")}</div>
       </details>`
     : "";
 
@@ -1089,10 +1103,19 @@ function renderAuditExplorer() {
               `<button type="button" class="langPill ${auditLangFilter === l ? "on" : ""}" onclick="setAuditLang('${l}')">${l === "all" ? `All (${AUDIT_DATA.suites.length})` : l.toUpperCase()}</button>`,
           )
           .join("")}</div>
-        <input id="auditSearchInput" class="auditSearch" type="search" placeholder="Filter by task, check, or model…" value="${esc(auditQuery)}" oninput="setAuditQuery(this.value)" />
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input id="auditSearchInput" class="auditSearch" type="search" placeholder="Filter by task, check, or model…" value="${esc(auditQuery)}" oninput="setAuditQuery(this.value)" />
+          <button type="button" class="langPill" onclick="toggleAuditSuites(this)">Expand all</button>
+        </div>
       </div>
       <div id="suiteList">${suiteCards || (!guardSuites.length ? '<p style="padding:12px 0;color:#64748b;">No matching audit suites.</p>' : "")}${guardSection}</div>
     </div>`;
+}
+function toggleAuditSuites(btn) {
+  const boxes = [...document.querySelectorAll("#suiteList > details.suiteItem")];
+  const openAll = boxes.some((d) => !d.open);
+  boxes.forEach((d) => (d.open = openAll));
+  btn.textContent = openAll ? "Collapse all" : "Expand all";
 }
 async function copyText(button, value) {
   const label = button.textContent;
@@ -1420,7 +1443,7 @@ function about() {
     `<section class="card prose">
     <h3>Benchmark overview</h3>
     <p>SWE-Bench-ProMax evaluates whether coding agents can perform extreme-scale code refactoring across seven languages (C, C++, Go, Java, Python, Rust and TypeScript) inside isolated offline Docker environments.</p>
-    <p><a href="#v1/tasks">V1</a> includes 170 tasks from post-2025 issues. <a href="#v2/tasks">V2 (V2.0.1)</a> adds 80 manually reviewed tasks from post-2026 issues, each modifying at least 10 files (averaging 38.9 files and 2,536 changed lines).</p>
+    <p><a href="#v1/tasks">V1</a> includes 170 tasks from post-2025 issues. <a href="#v2/tasks">V2</a> adds 80 manually reviewed tasks from post-2026 issues, each modifying at least 10 files (averaging 38.9 files and 2,536 changed lines). V2.1 adds <a href="#v2/audit">28 manually reviewed behavioral audit suites</a> on top of the original repository tests.</p>
     <h3>Prompt design</h3>
     <p>Real refactoring requests rarely enumerate every internal type or helper name. Rather than turning prompts into artificial checklists, we intentionally omit symbols that can be inferred directly from the task description or existing repository conventions (${link("https://hamel.dev/blog/posts/benchmarks/", "related discussion")}).</p>
     <section class="example">
@@ -1434,7 +1457,7 @@ function about() {
       <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${devIdx}/2">Inspect run</a> ${link(hf + "/viewer/v2/test?row=" + devTask.row, "V2 task")}</div>
     </section>
     <h3>Evaluation and data</h3>
-    <p>For V2.0.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (100% reference patch pass rate across 2,160 runs; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
+    <p>In V2.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (2,400 runs across 10 configurations; 100% reference patch pass rate across original PR tests and all 28 audit suites; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
     <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation guide")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact")}</p>
     <h3>Submit to the leaderboard</h3>
     <p>Community submissions are very welcome! Whether you evaluated a new model with a standard scaffold or built a new agent, method, or model for extreme-scale code refactoring, feel free to open a ${link(repoUrl + "/issues", "GitHub issue / PR")} or ${link("mailto:yuling.shi@sjtu.edu.cn", "email us")} with your predictions and trajectories to be listed.</p>

@@ -1902,8 +1902,9 @@ a.killedChip:hover { background: #ffe4e6; border-color: #fda4af; color: #881337;
 .trajToolbar button { padding: 5px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: 12.5px; cursor: pointer; color: #334155; }
 .trajToolbar button:hover { background: #f8fafc; }
 .trajToolbar button.on { background: #fffbeb; border-color: #fcd34d; color: #92400e; font-weight: 600; }
-.trajList { display: flex; flex-direction: column; gap: 8px; }
-.trajStep { border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; overflow: hidden; }
+.trajList { display: block; max-height: 620px; overflow-y: auto; padding-right: 4px; }
+.trajStep { border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; overflow: hidden; margin-bottom: 8px; }
+.trajStep:last-child { margin-bottom: 0; }
 .trajStep > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; font-size: 13px; background: #f8fafc; }
 .trajStep > summary::-webkit-details-marker { display: none; }
 .trajStep[open] > summary { border-bottom: 1px solid #e2e8f0; }
