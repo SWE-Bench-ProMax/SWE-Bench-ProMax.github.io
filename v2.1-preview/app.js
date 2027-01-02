@@ -58,7 +58,7 @@ function setEvalMode(mode) {
     noteEl.innerHTML =
       I.Info +
       (evalMode === "audited"
-        ? "V2.1 (original PR tests + 28 manually reviewed audit suites) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing"
+        ? "V2.1 (original PR tests + 36 manually reviewed audit suites) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing"
         : "V2.0.1 (original repository PR tests only) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing");
   }
   compare();
@@ -240,7 +240,7 @@ function route() {
       : "";
   const updatesStrip =
     overview && V2
-      ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>28 manually reviewed behavioral audit suites</b> on top of original PR tests. <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a> · <a href="#v2/audit">Browse audit suites &rarr;</a></span></div>`
+      ? `<div class="updatesStrip"><span class="upBadge">V2.1 Update</span><span>Added <b>36 manually reviewed behavioral audit suites</b> on top of original PR tests. <a href="#v2/blog/v2-1-audit">Read the V2.1 audit post &rarr;</a> · <a href="#v2/audit">Browse audit suites &rarr;</a></span></div>`
       : "";
   const pageHeading = overview ? "Leaderboard" : (page === "audit" ? "V2.1 Audit Suites & Evidence" : tabs[page]);
   const heroLinks = `<div class="heroLinks">${link(repoUrl, logo("github") + "GitHub")}${link(hf, logo("huggingface-color") + "Dataset")}${link(paper, I.FileText + "Paper")}</div>`;
@@ -251,7 +251,7 @@ function route() {
     `<section class="heading"><h2>${pageHeading}</h2><div class="tools">${evalSwitchHtml}${page === "about" || page === "blog" || page === "audit" ? "" : version}${overview ? `<div class="chooser"><button id="choose" aria-expanded="false" onclick="toggleMenu()">${I.SlidersHorizontal} Models <span id="count"></span>${I.ChevronDown}</button><div hidden id="menu"></div></div>` : ""}</div></section><div id="content"></div>`;
   if (overview) {
     $("#content").innerHTML =
-      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note" id="plotNote">${I.Info}${V2 ? (evalMode === "audited" ? "V2.1 (original PR tests + 28 manually reviewed audit suites) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V2.0.1 (original repository PR tests only) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${V2 && typeof AUDIT_DATA !== "undefined" ? `<details id="auditCompare"><summary class="citeSummary"><span>Compare V2.1 with original PR tests</span>${I.ChevronDown}</summary><div class="citeBody"><div id="auditDropSection"></div><p style="margin:14px 0 2px;font-size:13.5px;"><a href="#v2/audit">Inspect all 28 audit suites &amp; evidence &rarr;</a></p></div></details>` : ""}${V2 && typeof scaleComparisonHtml === "function" ? `<details id="scaleCompare"><summary class="citeSummary"><span>How large are V2 tasks?</span>${I.ChevronDown}</summary><div class="citeBody">${scaleComparisonHtml()}</div></details>` : ""}${citation(true)}`;
+      `<section class="card" id="plot"><div class="plothead"><h3>Pass rate vs. cost</h3><div class="legend ${v}"><b></b>Pareto frontier</div>${V2 ? "" : `<button title="Expand chart" aria-label="Expand chart" onclick="expand()">${I.Maximize2}</button>`}</div><div class="chart"></div><div class="note" id="plotNote">${I.Info}${V2 ? (evalMode === "audited" ? "V2.1 (original PR tests + 36 manually reviewed audit suites) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing" : "V2.0.1 (original repository PR tests only) · mini-swe-agent 2.4.6 · Mean of 3 rounds · Standard API pricing") : "V1 · Mini-SWE-Agent and OpenHands" + link("https://arxiv.org/html/2608.09802v1", "Paper results")}</div></section><div id="ranking" class="${v}"></div>${V2 && typeof AUDIT_DATA !== "undefined" ? `<details id="auditCompare"><summary class="citeSummary"><span>Compare V2.1 with original PR tests</span>${I.ChevronDown}</summary><div class="citeBody"><div id="auditDropSection"></div><p style="margin:14px 0 2px;font-size:13.5px;"><a href="#v2/audit">Inspect all 36 audit suites &amp; evidence &rarr;</a></p></div></details>` : ""}${V2 && typeof scaleComparisonHtml === "function" ? `<details id="scaleCompare"><summary class="citeSummary"><span>How large are V2 tasks?</span>${I.ChevronDown}</summary><div class="citeBody">${scaleComparisonHtml()}</div></details>` : ""}${citation(true)}`;
     compare();
     if (V2 && typeof AUDIT_DATA !== "undefined") {
       renderAuditDropChart();
@@ -920,9 +920,9 @@ function openConfig(i, e) {
       logo(img) + " " + name + " (" + e + ")",
       `<p>Evaluated across all 80 V2 tasks (3 rounds, offline Docker <code>--network none</code>). Full trajectory bundle pending public upload.</p>
       <div class="scroll"><table><thead><tr><th>Suite</th><th>Pass rate ± SD</th><th>Round solved (/80)</th><th>Avg. steps</th></tr></thead><tbody>
-      <tr><td><b>Audited V2.1</b> (28 suites)</td><td><b>${am.audit_mean_pct.toFixed(2)}%</b> ± ${am.audit_sd_pct.toFixed(2)}</td><td>${am.audit_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "-"}</td></tr>
+      <tr><td><b>Audited V2.1</b> (36 suites)</td><td><b>${am.audit_mean_pct.toFixed(2)}%</b> ± ${am.audit_sd_pct.toFixed(2)}</td><td>${am.audit_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "-"}</td></tr>
       <tr><td>Original V2.0.1</td><td>${am.orig_mean_pct.toFixed(2)}% ± ${am.orig_sd_pct.toFixed(2)}</td><td>${am.orig_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "-"}</td></tr>
-      <tr><td>Audit Drop</td><td colspan="3"><b>${am.abs_delta_pp.toFixed(2)} pp (${am.rel_drop_pct.toFixed(1)}%)</b> · ${am.total_killed} verified kills across 3 rounds (${am.killed_rounds.join(", ")})</td></tr>
+      <tr><td>Audit Drop</td><td colspan="3"><b>${am.abs_delta_pp.toFixed(2)}%</b> · ${am.total_killed} verified kills across 3 rounds (${am.killed_rounds.join(", ")})</td></tr>
       </tbody></table></div>`,
     );
     return;
@@ -974,7 +974,7 @@ function renderAuditDropChart() {
             : `<span class="rdelta same">-</span>`;
       const relAbs = Math.abs(m.rel_drop_pct);
       const cls = relAbs < 5 ? "low" : relAbs < 15 ? "mid" : "high";
-      const dStr = m.abs_delta_pp < 0 ? `−${Math.abs(m.abs_delta_pp).toFixed(2)} pp` : "0.00 pp";
+      const dStr = m.abs_delta_pp < 0 ? `-${Math.abs(m.abs_delta_pp).toFixed(2)}%` : "0.00%";
       const hatch = `repeating-linear-gradient(-45deg, ${tint}, ${tint} 3px, ${col}33 3px, ${col}33 4.5px)`;
       return `<div class="cmpRow">
         <div class="cmpRank">#${m.rank_audited}${rdelta}</div>
@@ -984,12 +984,12 @@ function renderAuditDropChart() {
           ${wDrop > 0.01 ? `<div class="cmpDrop" style="left:${wAudit.toFixed(2)}%;width:${wDrop.toFixed(2)}%;background:${hatch};border-color:${col};"></div>` : ""}
           <span class="cmpOrig" style="left:calc(${wOrig.toFixed(2)}% + 7px);">${m.orig_mean_pct.toFixed(2)}%</span>
         </div>
-        <div class="cmpDeltaCol"><span class="dropPill ${cls}">${dStr} <span class="kills">(${m.rel_drop_pct.toFixed(1)}%)</span></span></div>
+        <div class="cmpDeltaCol"><span class="dropPill ${cls}">${dStr} <span class="kills">(${m.total_killed} kills)</span></span></div>
       </div>`;
     })
     .join("");
   host.innerHTML = `<div class="auditDropCard" style="border:none;padding:0;box-shadow:none;">
-      <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.55;">V2.1 adds 28 manually reviewed behavior test suites on top of the original repository PR tests. Solid bars pass both; hatched segments passed original PR tests only. <a href="#v2/blog/v2-1-audit" style="color:var(--accent);font-weight:600;">Read the V2.1 audit blog &rarr;</a></p>
+      <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.55;">V2.1 adds 36 manually reviewed behavior test suites on top of the original repository PR tests. Solid bars pass both; hatched segments passed original PR tests only. <a href="#v2/blog/v2-1-audit" style="color:var(--accent);font-weight:600;">Read the V2.1 audit blog &rarr;</a></p>
       <div class="auditLegend">
         <span class="legItem"><span class="swSolid"></span><b>V2.1</b></span>
         <span class="legItem"><span class="swDash"></span><b>Original PR tests only</b></span>
@@ -1443,7 +1443,7 @@ function about() {
     `<section class="card prose">
     <h3>Benchmark overview</h3>
     <p>SWE-Bench-ProMax evaluates whether coding agents can perform extreme-scale code refactoring across seven languages (C, C++, Go, Java, Python, Rust and TypeScript) inside isolated offline Docker environments.</p>
-    <p><a href="#v1/tasks">V1</a> includes 170 tasks from post-2025 issues. <a href="#v2/tasks">V2</a> adds 80 manually reviewed tasks from post-2026 issues, each modifying at least 10 files (averaging 38.9 files and 2,536 changed lines). V2.1 adds <a href="#v2/audit">28 manually reviewed behavioral audit suites</a> on top of the original repository tests.</p>
+    <p><a href="#v1/tasks">V1</a> includes 170 tasks from post-2025 issues. <a href="#v2/tasks">V2</a> adds 80 manually reviewed tasks from post-2026 issues, each modifying at least 10 files (averaging 38.9 files and 2,536 changed lines). V2.1 adds <a href="#v2/audit">36 manually reviewed behavioral audit suites</a> on top of the original repository tests.</p>
     <h3>Prompt design</h3>
     <p>Real refactoring requests rarely enumerate every internal type or helper name. Rather than turning prompts into artificial checklists, we intentionally omit symbols that can be inferred directly from the task description or existing repository conventions (${link("https://hamel.dev/blog/posts/benchmarks/", "related discussion")}).</p>
     <section class="example">
@@ -1457,7 +1457,7 @@ function about() {
       <div class="exampleLinks"><a href="#v2/runs/claude-opus-5.6_xhigh/${devIdx}/2">Inspect run</a> ${link(hf + "/viewer/v2/test?row=" + devTask.row, "V2 task")}</div>
     </section>
     <h3>Evaluation and data</h3>
-    <p>In V2.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (2,400 runs across 10 configurations; 100% reference patch pass rate across original PR tests and all 28 audit suites; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
+    <p>In V2.1, each configuration runs all 80 tasks three times with <code>mini-swe-agent 2.4.6</code> (2,400 runs across 10 configurations; 100% reference patch pass rate across original PR tests and all 36 audit suites; official standard API pricing). All sanitized patches and trajectories are publicly released for open inspection and analysis.</p>
     <p>${link(trajectoryDataset, "Download V2 trajectories")} &nbsp; ${link(hf, "Dataset and evaluation guide")} &nbsp; ${link("mailto:yuling.shi@sjtu.edu.cn", "Contact")}</p>
     <h3>Submit to the leaderboard</h3>
     <p>Community submissions are very welcome! Whether you evaluated a new model with a standard scaffold or built a new agent, method, or model for extreme-scale code refactoring, feel free to open a ${link(repoUrl + "/issues", "GitHub issue / PR")} or ${link("mailto:yuling.shi@sjtu.edu.cn", "email us")} with your predictions and trajectories to be listed.</p>
