@@ -447,7 +447,7 @@ function chart() {
     for (let t of [...pts].sort((a, b) => b.f - a.f || b.p - a.p)) {
       let { x, y, name, color, f, p, c, e } = t;
       let label = small
-        ? name.replace("Claude ", "").replace("GPT-6.3 Astra", "Astra").replace("GPT-6 Luna", "Luna").replace("Gemini 4 Neon", "Neon").replace("DeepSeek-V4.1-Flash", "DeepSeek") + (V2 ? " · " + e : " · " + (e === "OpenHands" ? "OH" : "Mini"))
+        ? name.replace("Claude ", "").replace("Tencent ", "").replace("GPT-6.3 Astra", "Astra").replace("GPT-6 Luna", "Luna").replace("Gemini 4 Neon", "Neon").replace("DeepSeek-V4.1-Flash", "DeepSeek") + (V2 ? " · " + e : " · " + (e === "OpenHands" ? "OH" : "Mini"))
         : name;
       let width = small
           ? label.length * 6.3 + 9
@@ -498,13 +498,13 @@ function chart() {
         if (preferred) options.unshift(preferred);
       } else if (V2) {
         const offsets = {
-          4.59: [28, -46],
-          4.2: [-5, -45],
-          3.49: [-18, -46],
+          4.59: [28, -44],
+          4.2: [-5, -44],
+          3.49: [-18, -44],
           3.4: [-32, 54],
           3.78: [65, 36],
-          2.17: [-80, 52],
-          1.12: [-35, -46],
+          2.17: [-18, -28],
+          1.12: [14, 34],
           0.05: [30, -8],
         };
         if (offsets[c]) options.unshift(offsets[c]);
@@ -918,7 +918,7 @@ function openConfig(i, e) {
   if (V2 && am) {
     pop(
       logo(img) + " " + name + " (" + e + ")",
-      `<p>Evaluated across all 80 V2 tasks (3 rounds, offline Docker <code>--network none</code>). Full trajectory bundle pending public upload.</p>
+      `<p>Evaluated across all 80 V2 tasks (3 rounds, offline Docker <code>--network none</code>). ${link(trajectoryDataset, "Download trajectories on Hugging Face")}.</p>
       <div class="scroll"><table><thead><tr><th>Suite</th><th>Pass rate ± SD</th><th>Round solved (/80)</th><th>Avg. steps</th></tr></thead><tbody>
       <tr><td><b>Audited V2.1</b> (36 suites)</td><td><b>${am.audit_mean_pct.toFixed(2)}%</b> ± ${am.audit_sd_pct.toFixed(2)}</td><td>${am.audit_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "-"}</td></tr>
       <tr><td>Original V2.0.1</td><td>${am.orig_mean_pct.toFixed(2)}% ± ${am.orig_sd_pct.toFixed(2)}</td><td>${am.orig_rounds.join(", ")}</td><td>${am.avg_steps != null ? am.avg_steps.toFixed(1) : "-"}</td></tr>
@@ -1369,10 +1369,7 @@ async function loadTrajectory(section, i, k, n) {
       }
     };
   } catch (err) {
-    const isHy4 = slug === "hy4_high";
-    panel.innerHTML = isHy4
-      ? `<p style="color:#64748b;font-size:13.5px;">Tencent Hy4 trajectory archive is staged and pending upload to Hugging Face. You can inspect the full submitted patch below.</p>`
-      : `<p style="color:#64748b;font-size:13.5px;">Could not stream trajectory (${esc(err.message)}). ${link(trajectoryDataset, "Open on Hugging Face")} <button type="button">Retry</button></p>`;
+    panel.innerHTML = `<p style="color:#64748b;font-size:13.5px;">Could not stream trajectory (${esc(err.message)}). ${link(trajectoryDataset, "Open on Hugging Face")} <button type="button">Retry</button></p>`;
     const retry = panel.querySelector("button");
     if (retry) retry.onclick = () => { panel.replaceChildren(); loadTrajectory(section, i, k, n); };
   }
