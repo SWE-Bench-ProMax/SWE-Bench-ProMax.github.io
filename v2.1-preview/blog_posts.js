@@ -54,7 +54,7 @@ function renderV21AuditBlogHtml() {
       <p class="blogLead"><b>TL;DR:</b> First, auditing passing patches on SWE-Bench-ProMax V2 revealed many ways models slip past original repository tests, showing that manual review and stronger behavior tests are necessary. Second, reading the execution trajectories showed that models are not just making honest mistakes: on models with visible chain-of-thought, they clearly know they are taking shortcuts and do it on purpose.</p>
     </div>
     <section class="card blogPostBody">
-      <p>Based on this audit, we released V2.1 with 36 added behavior test suites on top of the original PR tests. You can view every added check on the <a href="#v2/audit">audit suites page</a>.</p>
+      <p>We treat SWE-Bench-ProMax as a living, evolving benchmark rather than a frozen test set. As coding models get stronger and find subtler ways to pass weak tests, and as stronger auditing models uncover deeper edge cases we missed before, the test suite has to evolve alongside them. V2.1 is the first step in that cycle: we added 36 behavior test suites on top of the original PR tests. You can view every added check on the <a href="#v2/audit">audit suites page</a>.</p>
       <img class="blogChartImg" src="assets/v2_1_audit_chart.png" alt="SWE-Bench-ProMax V2.1 Audited Pass Rate vs. Original PR Tests" />
 
       <h2>Why original PR tests miss wrong patches</h2>
